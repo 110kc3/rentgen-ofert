@@ -168,10 +168,10 @@ def scrape(max_pages: int = 50, delay: float = 0.7, session=None, log=print,
     out = []
     cov = []
     pacer = bands.Pacer("morizon", delay=delay, log=log)
+    seen = set()
     for typ, bases in SEARCH.items():
         if typ not in types:
             continue
-        seen = set()
         for base in bases:
             tag = base.rstrip("/").split("/")[-1]
             pacer.pause()

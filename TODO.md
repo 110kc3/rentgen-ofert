@@ -1,13 +1,73 @@
 # Current queue — rentgen-ofert
 
-Updated 2026-11-18. This file owns accepted work and the next-session handoff.
+Updated 2026-11-29. This file owns accepted work and the next-session handoff.
 [Development history](docs/HISTORY.md) preserves the former diary and unselected
 ideas. [POLAND_ROLLOUT.md](POLAND_ROLLOUT.md) owns expansion and capacity gates;
 its historical task lists do not authorize additional work.
 
-## Current — 2026-11-18
+## Current — 2026-11-29
 
-Last completed slice: the owner selected triage items 1, 3, 4, 5, 7 and 8 from the
+Last completed slice: the owner selected items 1 and 2 from the November 29 health
+check. Both are done; 563 offline tests pass locally both with and without
+`GITHUB_EVENT_NAME=schedule`.
+
+- [x] **1 — Post-freeze automatic publication verified** (triage item 2 from
+  November 14). Scheduled runs published both regions again without manual
+  dispatch and with `ALLOW_SOURCE_REGRESSION: false`; scrape, strict continuity
+  validation and push steps ran rather than being skipped.
+  - Śląskie `data-slaskie` `25c17df`, 2026-11-29 01:55 UTC:
+    [scrape 46201797914](https://github.com/110kc3/rentgen-ofert/actions/runs/46201797914),
+    [deploy 46213396102](https://github.com/110kc3/rentgen-ofert/actions/runs/46213396102).
+  - Opolskie `data-opolskie` `41d5e66`, 2026-11-27 01:12 UTC:
+    [scrape 45917561033](https://github.com/110kc3/rentgen-ofert/actions/runs/45917561033),
+    [deploy 45921232288](https://github.com/110kc3/rentgen-ofert/actions/runs/45921232288).
+  - `Publication freshness` has passed every run since November 24, latest
+    [46240194362](https://github.com/110kc3/rentgen-ofert/actions/runs/46240194362);
+    `scripts/check_freshness.py` reports both regions fresh.
+- [x] **2 — Cross-type development duplicate crash fixed.** Scheduled Śląskie
+  scrapes [45659695286](https://github.com/110kc3/rentgen-ofert/actions/runs/45659695286)
+  and [45737436254](https://github.com/110kc3/rentgen-ofert/actions/runs/45737436254)
+  failed after about two hours at `require_unique_urls`: the mixed development
+  `morizon.pl/inwestycja/nowe-piekary-12510#premisesTable` was served by both the
+  house and the flat search, and each type kept its own seen-URL set. Morizon and
+  Gratka (same frontend, also serving `#premisesTable` development cards) now share
+  one seen set across types, so a development URL is kept once, under the first
+  type that serves it. `tests/test_cross_type_duplicates.py` reproduces both cases.
+
+### Accepted next work
+
+None. Choose from the proposals below or the November 14 triage.
+
+### Owner actions / blocked
+
+- Storage & expansion provider selection: S3/R2 object storage infrastructure selection remains unselected by owner; planning-only phase complete.
+- Two-region stability clock: both regions publish on schedule again since
+  November 27; starting the 7-day clock that gates a new region is an owner decision.
+- Remaining triage proposals stay unselected: 6 (B2/B3 history and delisting
+  date; B3 changes behaviour that existing tests encode) and 9 (demo dataset,
+  diagram, case study, features).
+- Unselected November 29 health-check proposals:
+  3. Subdivide Morizon's 300k–3M flat price bands; they collect 41–67% of the stated
+     counts, and Morizon fell to 8,271 of 13,033 (63.5%) from about 12,350 in October.
+  4. Warn when a source drops well below its previous count (for example under 80%),
+     not only below the 50% continuity floor.
+  5. Raise `RENTGEN_MAX_PAGES` or subdivide the Otodom Śląskie flat search, which
+     stops at our 200-of-253 page cap (about 72%).
+  6. Move `update.yml` and `deploy.yml` from Node 20 `checkout@v4`/`setup-python@v5`
+     to the versions `scout.yml` already uses.
+
+### Pending verification
+
+- No workflow runs on push for this November 29 commit: `update.yml` is scheduled
+  and manual only (the November 18 note below about a push trigger was wrong), and
+  `deploy.yml` watches site paths only. The next scheduled Śląskie scrape
+  (06:00/18:00 UTC) runs the fix through its offline gate; check it, its `Deploy
+  site` run and the next Opolskie publication in
+  [Actions](https://github.com/110kc3/rentgen-ofert/actions).
+
+## Completed — 2026-11-18 triage repair
+
+Completed slice: the owner selected triage items 1, 3, 4, 5, 7 and 8 from the
 [November 14 triage](docs/audits/2026-11-14-triage.md). All six are implemented;
 561 offline tests pass locally both with and without `GITHUB_EVENT_NAME=schedule`.
 
@@ -41,32 +101,6 @@ code-update scrape of the default region (Śląskie) on push; that is the existi
 push trigger, not a manual dispatch. Its continuity check compares against a
 fourteen-day-old baseline and may refuse publication. Whether to override is an
 owner decision; nothing was overridden.
-
-### Accepted next work
-
-- [ ] Verify next scheduled automatic publication across Śląskie and Opolskie cohorts (scheduled scrapes and deploy workflows) without manual workflow dispatch.
-  Triage item 2 acceptance: scrape and deploy runs are green with real,
-  non-skipped steps; strict continuity passes without override; the new data ref
-  is recorded here. The `Publication freshness` workflow should turn green once
-  both regions have published.
-
-### Owner actions / blocked
-
-- Storage & expansion provider selection: S3/R2 object storage infrastructure selection remains unselected by owner; planning-only phase complete.
-- Two-region stability clock: observe scheduled publications; new region addition remains blocked pending 7-day stability clock.
-- Decide whether to override the source-continuity guard if the first post-freeze
-  publication is refused against the November 4 baseline.
-- Remaining triage proposals stay unselected: 6 (B2/B3 history and delisting
-  date; B3 changes behaviour that existing tests encode) and 9 (demo dataset,
-  diagram, case study, features).
-
-### Pending verification
-
-- Commit `6e0ca66` verified: [Agent instructions run 41917039541](https://github.com/110kc3/rentgen-ofert/actions/runs/41917039541) passed.
-- The November 18 triage-repair commit on `main`: check its push-triggered
-  `Update listings` and `Deploy site` runs, the next `Publication freshness`
-  run and the next 06:00/18:00 UTC scheduled scrape in
-  [Actions](https://github.com/110kc3/rentgen-ofert/actions).
 
 ### History / deferred
 
