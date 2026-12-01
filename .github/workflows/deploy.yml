@@ -69,10 +69,10 @@ jobs:
       name: github-pages
       url: ${{ steps.final.outputs.page_url || steps.try1.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main            # workflow_run checks out the triggering sha; we want fresh main
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -120,14 +120,15 @@ jobs:
       # llms.txt — no commit to main (ubuntu runners ship Node).
       - name: Render national + regional pages and discovery files
         run: node scripts/update-summary.mjs
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+          include-hidden-files: true
       - name: Deploy (attempt 1)
         id: try1
         continue-on-error: true
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         with:
           timeout: 600000      # the action's hard maximum
       - name: Wait for the Pages queue to clear
@@ -136,6 +137,6 @@ jobs:
       - name: Deploy (attempt 2)
         id: final
         if: steps.try1.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         with:
           timeout: 600000

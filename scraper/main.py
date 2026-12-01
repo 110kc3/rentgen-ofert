@@ -8,6 +8,11 @@ Environment overrides (optional):
     RENTGEN_MAX_PAGES   max pages per source/type (default 200; CI deliberately
                         does NOT set it — it was pinned to 50 there, which
                         overrode this default on every scheduled run)
+    RENTGEN_OTODOM_MAX_PAGES
+                        Otodom's own page cap (default: RENTGEN_MAX_PAGES when
+                        set, else 300). Its unbanded Śląskie flat search states
+                        about 252 pages and still yields new ads past page 200;
+                        the other portals 404 there
     RENTGEN_DELAY       seconds between requests   (default 0.7)
     RENTGEN_TYPES       which to scrape, e.g. "house" (default "house,flat")
     RENTGEN_BANDS       "0" to disable price-band subdivision (see scraper/bands.py);
@@ -75,10 +80,19 @@ SOURCES = (
     ("nieruchomosci-online", nieruchomosci_online),
 )
 
+DEFAULT_MAX_PAGES = 200
+DEFAULT_OTODOM_MAX_PAGES = 300
+
+def page_cap(mod, environ=os.environ) -> int:
+    general = environ.get("RENTGEN_MAX_PAGES")
+    if mod is otodom:
+        return int(environ.get("RENTGEN_OTODOM_MAX_PAGES")
+                   or general or DEFAULT_OTODOM_MAX_PAGES)
+    return int(general or DEFAULT_MAX_PAGES)
+
 def run() -> int:
     run_started = time.monotonic()
     phase_seconds = {}
-    max_pages = int(os.environ.get("RENTGEN_MAX_PAGES", "200"))
     delay = float(os.environ.get("RENTGEN_DELAY", "0.7"))
     types = tuple(t.strip() for t in os.environ.get("RENTGEN_TYPES", "house,flat").split(",") if t.strip())
     verify_max = int(os.environ.get("RENTGEN_VERIFY_MAX", "300"))
@@ -102,7 +116,7 @@ def run() -> int:
     for name, mod in SOURCES:
         source_started = time.monotonic()
         mod.scrape.last_coverage = []
-        kwargs = dict(max_pages=max_pages, delay=delay, types=types, session=http)
+        kwargs = dict(max_pages=page_cap(mod), delay=delay, types=types, session=http)
         if mod is not nieruchomosci_online:
             kwargs["banded"] = otodom_banded if mod is otodom else banded
         if mod is olx:

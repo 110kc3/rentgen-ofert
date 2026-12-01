@@ -32,6 +32,7 @@ class DataValidationError(ValueError):
 SOURCE_HEALTH_VALUES = frozenset({"healthy", "partial", "blocked", "unknown"})
 UNAVAILABLE_SOURCE_STATUSES = frozenset({"blocked", "unknown"})
 SOURCE_VOLUME_BASELINE = 100
+SOURCE_DECLINE_WARNING_RATIO = 0.8
 
 def _read_json(path: pathlib.Path):
     try:
@@ -71,6 +72,15 @@ def _source_transition(regression: dict) -> str:
         transition += " (more than 50% fewer current offers)"
     return transition
 
+def _source_decline(decline: dict) -> str:
+    kept = 100 * decline["current_current"] / decline["previous_current"]
+    return (f"{decline['source']} {decline['previous_current']:,} -> "
+            f"{decline['current_current']:,} ({kept:.0f}% kept)")
+
+def _declined(previous_current: int, current_current: int) -> bool:
+    return (previous_current >= SOURCE_VOLUME_BASELINE
+            and current_current < previous_current * SOURCE_DECLINE_WARNING_RATIO)
+
 def validate_source_continuity(current_sources: dict, previous_meta=None,
                                *, allow_regression: bool = False) -> dict:
     """Reject unavailable contributors and abrupt source/type volume collapse.
@@ -85,6 +95,7 @@ def validate_source_continuity(current_sources: dict, previous_meta=None,
         "checked": 0,
         "override": bool(allow_regression),
         "regressions": [],
+        "declines": [],
     }
     if previous_meta is None:
         return result
@@ -101,6 +112,7 @@ def validate_source_continuity(current_sources: dict, previous_meta=None,
              "current meta.coverage.by_source must be an object")
 
     regressions = []
+    declines = []
 
     def compare(name, previous, current):
         _require(isinstance(previous, dict),
@@ -143,6 +155,12 @@ def validate_source_continuity(current_sources: dict, previous_meta=None,
                 "current_current": current_current,
                 "reason": "unavailable" if unavailable else "volume",
             })
+        elif _declined(previous_current, current_current):
+            declines.append({
+                "source": name,
+                "previous_current": previous_current,
+                "current_current": current_current,
+            })
         return True
 
     for name, previous in sorted(previous_sources.items()):
@@ -160,6 +178,7 @@ def validate_source_continuity(current_sources: dict, previous_meta=None,
             compare(f"{name}/{typ}", previous_type, current_types.get(typ))
 
     result["regressions"] = regressions
+    result["declines"] = declines
     if regressions and not allow_regression:
         transitions = "; ".join(
             _source_transition(item) for item in regressions
@@ -604,6 +623,11 @@ def github_summary(summary: dict) -> str:
             if continuity["override"]:
                 continuity_line += "; operator override enabled"
         lines.extend(["", f"**Source continuity:** {continuity_line}."])
+        declines = continuity.get("declines") or []
+        if declines:
+            lines.extend(["", "**Source decline warning:** "
+                          + "; ".join(_source_decline(d) for d in declines)
+                          + " (below 80% of the previous publication)."])
     lines.extend(["", "| Phase | Time |", "|---|---:|"])
     for name, seconds in summary["runtime"]["phases"].items():
         lines.append(f"| {name} | {float(seconds):.1f}s |")
@@ -673,6 +697,11 @@ def main(argv=None) -> int:
             _source_transition(item) for item in regressions
         )
         print(f"::warning::Source-continuity override accepted: {transitions}",
+              file=sys.stderr)
+
+    for decline in summary["continuity"]["declines"]:
+        print(f"::warning::Source decline: {_source_decline(decline)}; below 80% "
+              "of the previous publication but above the 50% refusal floor",
               file=sys.stderr)
 
     line = (f"Validated {summary['region']}: {summary['count']:,} properties, "

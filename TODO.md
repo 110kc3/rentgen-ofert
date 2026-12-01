@@ -1,15 +1,75 @@
 # Current queue — rentgen-ofert
 
-Updated 2026-11-29. This file owns accepted work and the next-session handoff.
+Updated 2026-12-01. This file owns accepted work and the next-session handoff.
 [Development history](docs/HISTORY.md) preserves the former diary and unselected
 ideas. [POLAND_ROLLOUT.md](POLAND_ROLLOUT.md) owns expansion and capacity gates;
 its historical task lists do not authorize additional work.
 
-## Current — 2026-11-29
+## Current — 2026-12-01
 
-Last completed slice: the owner selected items 1 and 2 from the November 29 health
+Last completed slice: the owner selected health-check proposals 3, 4, 5 and 6.
+Items 4–6 are implemented; item 3 needed no code change. 573 offline tests pass
+locally both with and without `GITHUB_EVENT_NAME=schedule`.
+
+- [x] **3 — Morizon coverage: no change needed.** The 63.5% (8,271 of 13,033)
+  figure came only from the November 25–26 runs. Every Śląskie run since
+  November 26 18:46 reports Morizon at 99.7–100% (13,026–13,268 unique, about
+  584 pages), e.g. [46201797914](https://github.com/110kc3/rentgen-ofert/actions/runs/46201797914)
+  and [46488232521](https://github.com/110kc3/rentgen-ofert/actions/runs/46488232521).
+  A local walk of the 300k–400k flat band on December 1 returned all 1,850 unique
+  ads across 53 pages. Band pages showing `+0` in CI are ads already collected by
+  the unbanded search, not missing pages. Gratka and Morizon now report identical
+  counts, pages and stated totals; worth watching, not acted on.
+- [x] **4 — Source decline warning.** `scripts/validate_data.py` records
+  `continuity.declines` for any source or source/type with at least 100 previous
+  current offers that keeps less than 80% but stays above the 50% refusal floor.
+  Each decline is a `::warning::` annotation and a **Source decline warning** line
+  in the run summary; publication is not blocked.
+- [x] **5 — Otodom page cap.** `scraper.main.page_cap` gives Otodom its own cap,
+  `RENTGEN_OTODOM_MAX_PAGES` (default 300; an explicit `RENTGEN_MAX_PAGES` still
+  limits it for quick local runs). CI sets neither, so the Śląskie flat search
+  (about 252 pages, still 40–60 new ads per page at pages 180–199, no refusals in
+  263 requests) is expected to finish instead of stopping at 200.
+- [x] **6 — Node 24 actions.** All workflows use `checkout@v7`,
+  `setup-python@v7` and `upload-artifact@v7`; `deploy.yml` also moves to
+  `configure-pages@v6`, `deploy-pages@v5` and `upload-pages-artifact@v5` (the
+  Node 20 versions were v5/v4/v3). `include-hidden-files: true` keeps
+  `site/.nojekyll` in the Pages artifact, matching the v3 contents.
+
+### Accepted next work
+
+None. Remaining proposals are the unselected November 14 triage items below.
+
+### Owner actions / blocked
+
+- Storage & expansion provider selection: S3/R2 object storage infrastructure selection remains unselected by owner; planning-only phase complete.
+- Two-region stability clock: both regions publish on schedule again since
+  November 27; starting the 7-day clock that gates a new region is an owner decision.
+- Remaining triage proposals stay unselected: 6 (B2/B3 history and delisting
+  date; B3 changes behaviour that existing tests encode) and 9 (demo dataset,
+  diagram, case study, features).
+
+### Pending verification
+
+- `db6c3d7` verified: scheduled Śląskie runs published on it (see above).
+- The December 1 commit changes `deploy.yml` and `agent-instructions.yml`, so both
+  run on push and exercise the new action versions. `update.yml` has no push
+  trigger (the November 18 note below about one was wrong); the next scheduled
+  Śląskie scrape (06:00/18:00 UTC) is the first run on `checkout@v7`,
+  `setup-python@v7`, the 300-page Otodom cap and the decline warning. Check that
+  the Otodom flat row no longer reports `our page cap`, the run time, any
+  **Source decline warning** line, its `Deploy site` run, the next Opolskie run
+  (`upload-artifact@v7` marker) and `Publication freshness` in
+  [Actions](https://github.com/110kc3/rentgen-ofert/actions).
+
+## Completed — 2026-11-29 health-check items 1 and 2
+
+Completed slice: the owner selected items 1 and 2 from the November 29 health
 check. Both are done; 563 offline tests pass locally both with and without
-`GITHUB_EVENT_NAME=schedule`.
+`GITHUB_EVENT_NAME=schedule`. Commit `db6c3d7`; Śląskie then published twice on
+the new code (`89fb90b`, November 30). Run
+[46325500683](https://github.com/110kc3/rentgen-ofert/actions/runs/46325500683)
+was correctly refused by continuity (OLX house 271 -> 107); the next run published.
 
 - [x] **1 — Post-freeze automatic publication verified** (triage item 2 from
   November 14). Scheduled runs published both regions again without manual
@@ -33,37 +93,6 @@ check. Both are done; 563 offline tests pass locally both with and without
   Gratka (same frontend, also serving `#premisesTable` development cards) now share
   one seen set across types, so a development URL is kept once, under the first
   type that serves it. `tests/test_cross_type_duplicates.py` reproduces both cases.
-
-### Accepted next work
-
-None. Choose from the proposals below or the November 14 triage.
-
-### Owner actions / blocked
-
-- Storage & expansion provider selection: S3/R2 object storage infrastructure selection remains unselected by owner; planning-only phase complete.
-- Two-region stability clock: both regions publish on schedule again since
-  November 27; starting the 7-day clock that gates a new region is an owner decision.
-- Remaining triage proposals stay unselected: 6 (B2/B3 history and delisting
-  date; B3 changes behaviour that existing tests encode) and 9 (demo dataset,
-  diagram, case study, features).
-- Unselected November 29 health-check proposals:
-  3. Subdivide Morizon's 300k–3M flat price bands; they collect 41–67% of the stated
-     counts, and Morizon fell to 8,271 of 13,033 (63.5%) from about 12,350 in October.
-  4. Warn when a source drops well below its previous count (for example under 80%),
-     not only below the 50% continuity floor.
-  5. Raise `RENTGEN_MAX_PAGES` or subdivide the Otodom Śląskie flat search, which
-     stops at our 200-of-253 page cap (about 72%).
-  6. Move `update.yml` and `deploy.yml` from Node 20 `checkout@v4`/`setup-python@v5`
-     to the versions `scout.yml` already uses.
-
-### Pending verification
-
-- No workflow runs on push for this November 29 commit: `update.yml` is scheduled
-  and manual only (the November 18 note below about a push trigger was wrong), and
-  `deploy.yml` watches site paths only. The next scheduled Śląskie scrape
-  (06:00/18:00 UTC) runs the fix through its offline gate; check it, its `Deploy
-  site` run and the next Opolskie publication in
-  [Actions](https://github.com/110kc3/rentgen-ofert/actions).
 
 ## Completed — 2026-11-18 triage repair
 

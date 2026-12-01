@@ -24,7 +24,8 @@ cadence, so a silent freeze shows as a red run instead of green no-op updates.
 ```
 
 The test suite is offline. A local preview needs scraped data first; the scraper
-contacts the live portals (limit it with `RENTGEN_MAX_PAGES` and `RENTGEN_DELAY`):
+contacts the live portals (limit it with `RENTGEN_MAX_PAGES` and `RENTGEN_DELAY`;
+Otodom alone can be capped with `RENTGEN_OTODOM_MAX_PAGES`, default 300):
 
 ```bash
 RENTGEN_REGION=slaskie RENTGEN_MAX_PAGES=3 RENTGEN_DELAY=0.3 python -m scraper.main

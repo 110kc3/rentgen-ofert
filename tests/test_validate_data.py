@@ -259,6 +259,7 @@ def test_source_continuity_allows_a_first_publication(tmp_path):
         "checked": 0,
         "override": False,
         "regressions": [],
+        "declines": [],
     }
 
 def test_source_continuity_allows_a_persistently_blocked_source(tmp_path):
@@ -366,6 +367,52 @@ def test_source_continuity_volume_boundaries(old, new, allowed):
     else:
         with pytest.raises(validate_data.DataValidationError, match="50% fewer"):
             validate_data.validate_source_continuity(current, previous)
+
+@pytest.mark.parametrize("old,new,warned", [
+    (1000, 800, False), (1000, 799, True), (1000, 500, True),
+    (100, 79, True), (99, 60, False),
+])
+def test_source_continuity_warns_below_eighty_percent(old, new, warned):
+    previous = {"coverage": {"by_source": {"morizon": {"status": "partial", "current": old}}}}
+    current = {"morizon": {"status": "partial", "current": new}}
+
+    report = validate_data.validate_source_continuity(current, previous)
+
+    assert report["regressions"] == []
+    expected = [{"source": "morizon", "previous_current": old,
+                 "current_current": new}] if warned else []
+    assert report["declines"] == expected
+
+def test_source_continuity_reports_a_type_decline_inside_a_stable_source():
+    previous = {"coverage": {"by_source": {"olx": {
+        "status": "partial", "current": 2000,
+        "types": {"house": {"status": "partial", "current": 271}},
+    }}}}
+    current = {"olx": {"status": "partial", "current": 1950,
+                       "types": {"house": {"status": "partial", "current": 180}}}}
+
+    report = validate_data.validate_source_continuity(current, previous)
+
+    assert [d["source"] for d in report["declines"]] == ["olx/house"]
+
+def test_source_decline_is_a_cli_warning_and_summary_line(tmp_path, monkeypatch, capsys):
+    root = _dataset(tmp_path / "current")
+    previous = _meta(root)
+    previous["coverage"]["by_source"]["gratka"]["current"] = 13_000
+    current = _meta(root)
+    current["coverage"]["by_source"]["gratka"]["current"] = 8_271
+    (root / "meta.json").write_text(json.dumps(current), encoding="utf-8")
+    previous_path = tmp_path / "previous.json"
+    previous_path.write_text(json.dumps(previous), encoding="utf-8")
+    summary_path = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary_path))
+
+    assert validate_data.main([str(root), "--previous-meta", str(previous_path)]) == 0
+
+    assert "::warning::Source decline: gratka 13,000 -> 8,271 (64% kept)" in (
+        capsys.readouterr().err)
+    assert "**Source decline warning:** gratka 13,000 -> 8,271" in (
+        summary_path.read_text())
 
 def test_source_continuity_type_collapse_cannot_hide_behind_stable_total():
     previous = {"coverage": {"by_source": {"gratka": {

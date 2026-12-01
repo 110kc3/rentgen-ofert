@@ -82,7 +82,7 @@ jobs:
     # phash cache is cold for everything that was previously invisible).
     timeout-minutes: 350
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Runs inside rentgen-scrape: queued checks re-read the latest publication.
       - name: Select region and check cadence
@@ -93,7 +93,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 -m scripts.schedule_region
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.schedule.outputs.run == 'true'
         with:
           python-version: "3.12"
@@ -118,7 +118,7 @@ jobs:
 
       - name: Record Opolskie attempt
         if: steps.schedule.outputs.run == 'true' && env.REGION == 'opolskie'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cadence-attempt-opolskie
           path: ${{ runner.temp }}/cadence-attempt.txt
