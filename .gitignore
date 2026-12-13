@@ -11,3 +11,6 @@ venv/
 site/data/
 site/region/
 cache/
+
+# packaged browser extension zips
+dist/

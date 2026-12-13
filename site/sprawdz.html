@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sprawdź ogłoszenie po linku — Rentgen ofert</title>
+  <meta name="description" content="Wklej link do ogłoszenia z Otodom, OLX, Gratki, Morizon lub nieruchomosci-online i zobacz historię ceny, ponowne wystawienia i dane RCN.">
+  <link rel="canonical" href="https://110kc3.github.io/rentgen-ofert/sprawdz.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#1f6feb">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sprawdź ogłoszenie po linku — Rentgen ofert">
+  <meta property="og:description" content="Historia ceny i wystawień ogłoszenia nieruchomości z polskich portali.">
+  <meta property="og:url" content="https://110kc3.github.io/rentgen-ofert/sprawdz.html">
+  <meta property="og:image" content="https://110kc3.github.io/rentgen-ofert/og.png">
+  <link rel="stylesheet" href="styles.css?v=11">
+</head>
+<body>
+  <header>
+    <h1>Sprawdź ogłoszenie po linku</h1>
+    <div class="sub">Wklej link do ogłoszenia sprzedaży domu lub mieszkania. Pokażemy, od kiedy jest na rynku, jak zmieniała się cena i czy było wystawiane ponownie.
+      <a class="backlink" href="./">← wybierz województwo</a></div>
+  </header>
+
+  <main class="lookup-main">
+    <form class="lookup-form" id="lookup-form">
+      <label class="visually-hidden" for="lookup-url">Link do ogłoszenia</label>
+      <input id="lookup-url" name="u" type="text" inputmode="url" autocomplete="off" required
+        placeholder="https://www.otodom.pl/pl/oferta/…">
+      <button type="submit">Sprawdź</button>
+    </form>
+    <p class="lookup-hint">Obsługiwane portale: Otodom, OLX, Gratka, Morizon i nieruchomosci-online. Link nie jest nigdzie wysyłany — strona pobiera tylko fragment publicznego indeksu.</p>
+
+    <section class="lookup-result" id="lookup-result" aria-live="polite"></section>
+
+    <section class="lookup-tools" id="lookup-tools">
+      <h2>Na telefonie: „Udostępnij → Rentgen”</h2>
+      <p>Na Androidzie otwórz tę stronę w Chrome i wybierz <b>Dodaj do ekranu głównego</b> (lub <b>Zainstaluj aplikację</b>).
+        Potem w aplikacji Otodom, OLX lub w przeglądarce użyj <b>Udostępnij</b> i wybierz <b>Rentgen</b> — wynik otworzy się od razu.
+        Na iPhonie skopiuj link ogłoszenia i wklej go powyżej.</p>
+      <h2>Na komputerze: zakładka jednym kliknięciem</h2>
+      <p>Przeciągnij ten przycisk na pasek zakładek. Kliknij go na stronie ogłoszenia, aby sprawdzić jego historię w nowej karcie:</p>
+      <p><a class="bookmarklet" id="bookmarklet" href="#">🔎 Rentgen</a></p>
+      <h2>Rozszerzenie przeglądarki</h2>
+      <p>Rozszerzenie pokazuje historię bezpośrednio na stronie ogłoszenia, bez klikania.
+        <a href="https://github.com/110kc3/rentgen-ofert/tree/main/extension#readme">Instrukcja instalacji</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    rentgen-ofert · osobisty, niekomercyjny agregator · źródłowe portale i rejestry pozostają źródłem nadrzędnym
+  </footer>
+
+  <script src="lookup.js?v=1"></script>
+  <script src="sprawdz.js?v=1"></script>
+</body>
+</html>

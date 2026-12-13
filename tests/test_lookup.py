@@ -1,0 +1,111 @@
+"""Portal-link lookup: ad identity keys, index build, extension copy and browser client."""
+import json
+import os
+import pathlib
+import subprocess
+
+import pytest
+
+from scraper import payload
+from scripts import build_lookup, package_extension
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+VECTORS = json.loads((ROOT / "tests/fixtures/lookup_keys.json").read_text(encoding="utf-8"))
+OTODOM = "https://www.otodom.pl/pl/oferta/mieszkanie-ID4Ehz0"
+GRATKA = "https://gratka.pl/nieruchomosci/mieszkanie-opole/ob/49832723"
+OLD_OLX = "https://www.olx.pl/d/oferta/stare-ogloszenie-CID3-ID1oldAd.html"
+GONE = "https://opole.nieruchomosci-online.pl/dom,stary/26939691.html"
+
+
+@pytest.mark.parametrize("url,expected", VECTORS["cases"])
+def test_portal_key_vectors(url, expected):
+    assert build_lookup.portal_key(url) == expected
+
+
+def _site(tmp_path):
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "regions.json").write_text(json.dumps({"regions": [
+        {"slug": "opolskie", "label": "woj. opolskie"},
+        {"slug": "slaskie", "label": "woj. śląskie"}]}), encoding="utf-8")
+    current = [{
+        "url": OTODOM, "title": "Mieszkanie", "type": "flat", "locality": "Opole", "area": 37.0,
+        "rooms": 2, "first_seen": "2026-10-01", "price": 380000, "relisted": True,
+        "sources": ["otodom", "gratka"],
+        "price_history": [{"date": "2026-10-01", "price": 400000}, {"date": "2026-11-01", "price": 380000}],
+        "offers": [{"source": "otodom", "url": OTODOM}, {"source": "gratka", "url": GRATKA}],
+        "timeline": [
+            {"date": "2026-10-01", "kind": "listed", "price": 400000, "url": OLD_OLX},
+            {"date": "2026-10-20", "kind": "relist", "price": 395000, "url": OTODOM},
+            {"date": "2026-11-01", "kind": "price", "price": 380000, "url": OTODOM}],
+    }]
+    archive = [{
+        "url": GONE, "title": "Dom", "type": "house", "locality": "Opole", "first_seen": "2026-01-01",
+        "price": 900000, "delisted": "2026-06-01", "sold": {"date": "2026-07-01"}, "source": "nieruchomosci-online",
+        "timeline": [{"date": "2026-01-01", "kind": "listed", "price": 950000, "url": GONE},
+                     {"date": "2026-03-01", "kind": "price", "price": 900000, "url": GONE},
+                     {"date": "2026-06-01", "kind": "delisted"}],
+    }, {
+        "url": OTODOM, "title": "Mieszkanie", "type": "flat", "locality": "Opole", "price": 420000,
+        "delisted": "2026-08-01", "timeline": [{"date": "2026-05-01", "kind": "listed", "price": 420000, "url": OTODOM}],
+    }]
+    data = site / "data" / "opolskie"
+    payload.build(current, data, archive=archive, shards=4, log=lambda *a: None)
+    (data / "meta.json").write_text(json.dumps({"updated": "2026-12-13T03:17:30+00:00"}), encoding="utf-8")
+    return site
+
+
+def _entries(site, key):
+    manifest = json.loads((site / "lookup/manifest.json").read_text(encoding="utf-8"))
+    shard = payload.shard_of(key, manifest["shards"])
+    return json.loads((site / f"lookup/{shard:03d}.json").read_text(encoding="utf-8")).get(key, [])
+
+
+def test_build_maps_every_observed_portal_url_to_its_card(tmp_path):
+    site = _site(tmp_path)
+    manifest = build_lookup.build(site)
+    assert manifest["regions"] == [{"slug": "opolskie", "label": "woj. opolskie",
+                                    "updated": "2026-12-13T03:17:30+00:00", "cards": 3}]
+    assert manifest["keys"] == 4
+    for key in ("gratka:49832723", "olx:1oldAd"):
+        [entry] = _entries(site, key)
+        assert entry["c"] == OTODOM and entry["r"] == "opolskie"
+    current, archived = _entries(site, "otodom:4Ehz0")
+    assert current["c"] == OTODOM and "a" in archived and archived["s"]["dl"] == "2026-08-01"
+    summary = current["s"]
+    assert (summary["p0"], summary["p"], summary["pmax"], summary["pc"], summary["rl"]) == (400000, 380000, 400000, 1, 1)
+    assert summary["src"] == ["otodom", "gratka"] and summary["fs"] == "2026-10-01"
+    [gone] = _entries(site, "nol:26939691")
+    assert gone["s"]["sd"] is True and gone["s"]["p0"] == 950000 and gone["s"]["p"] == 900000
+
+
+def test_rebuild_replaces_the_previous_index_without_leftovers(tmp_path):
+    site = _site(tmp_path)
+    build_lookup.build(site)
+    (site / "lookup/999.json").write_text("{}", encoding="utf-8")
+    build_lookup.build(site)
+    assert not (site / "lookup/999.json").exists()
+    assert sorted(p.name for p in site.iterdir()) == ["data", "lookup", "regions.json"]
+
+
+def test_region_without_publication_is_skipped(tmp_path):
+    site = _site(tmp_path)
+    (site / "data" / "slaskie").mkdir()
+    manifest = build_lookup.build(site)
+    assert [r["slug"] for r in manifest["regions"]] == ["opolskie"]
+
+
+def test_extension_ships_the_site_lookup_client_and_packages(tmp_path):
+    _, found = package_extension.problems()
+    assert found == []
+    archive = package_extension.package(tmp_path)
+    assert archive.name.startswith("rentgen-ofert-extension-")
+
+
+def test_browser_client_agrees_with_builder(tmp_path):
+    site = _site(tmp_path)
+    build_lookup.build(site)
+    env = {**os.environ, "LOOKUP_SITE": str(site)}
+    result = subprocess.run(["node", "--test", str(ROOT / "tests/lookup.cjs")],
+                            capture_output=True, text=True, env=env)
+    assert result.returncode == 0, result.stdout + result.stderr

@@ -25,7 +25,7 @@
   <!-- jsonld:start -->
   <script type="application/ld+json">{}</script>
 <!-- jsonld:end -->
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <header>
@@ -33,6 +33,7 @@
     <div class="sub">Domy i mieszkania na sprzedaż z portali ogłoszeniowych — całe {{REGION_LABEL}} w jednym miejscu, bez duplikatów.
     <a class="backlink" href="region/{{REGION_SLUG}}/stats/">📊 Statystyki rynku</a>
     <a class="backlink" href="kw.html">Lista KW</a>
+    <a class="backlink" href="sprawdz.html">🔎 Sprawdź ogłoszenie po linku</a>
     <label class="region-nav">Region <select id="region-select" aria-label="Wybierz województwo"></select></label></div>
     <div class="stats" id="stats"></div>
     <!-- summary:start -->
@@ -147,6 +148,7 @@
     </details>
     <div class="chips" id="chips" hidden></div>
     <div id="map" hidden></div>
+    <div class="focus-bar" id="focus-bar" role="status" hidden></div>
     <div class="grid" id="grid"></div>
   </main>
 
@@ -170,6 +172,6 @@
   <script src="kw-links.js?v=1"></script>
   <script src="payload.js?v=1"></script>
   <script src="storage.js?v=2"></script>
-  <script src="app.js?v=27"></script>
+  <script src="app.js?v=28"></script>
 </body>
 </html>

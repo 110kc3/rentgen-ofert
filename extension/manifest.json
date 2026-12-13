@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Rentgen ofert — historia ogłoszenia",
+  "short_name": "Rentgen",
+  "version": "0.1.0",
+  "description": "Pokazuje na stronie ogłoszenia z Otodom, OLX, Gratki, Morizon i nieruchomosci-online historię ceny i ponowne wystawienia.",
+  "author": "110kc3",
+  "homepage_url": "https://110kc3.github.io/rentgen-ofert/sprawdz.html",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": ["activeTab"],
+  "host_permissions": ["https://110kc3.github.io/rentgen-ofert/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "Sprawdź to ogłoszenie w Rentgen ofert",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.otodom.pl/*",
+        "https://www.olx.pl/*",
+        "https://m.olx.pl/*",
+        "https://gratka.pl/*",
+        "https://www.morizon.pl/*",
+        "https://*.nieruchomosci-online.pl/*"
+      ],
+      "js": ["lookup.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

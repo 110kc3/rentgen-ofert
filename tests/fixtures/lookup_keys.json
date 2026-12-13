@@ -1,0 +1,23 @@
+{
+  "cases": [
+    ["https://www.otodom.pl/pl/oferta/wygodne-pierwsze-pietro-ID4Ehz0", "otodom:4Ehz0"],
+    ["https://www.otodom.pl/pl/oferta/wygodne-pierwsze-pietro-ID4Ehz0?utm_source=share#gallery", "otodom:4Ehz0"],
+    ["https://otodom.pl/en/ad/nice-flat-ID4Ehz0", "otodom:4Ehz0"],
+    ["https://www.otodom.pl/pl/oferta/mieszkanie-ID4Ehz0.html", "otodom:4Ehz0"],
+    ["https://www.otodom.pl/pl/wyniki/sprzedaz/mieszkanie/slaskie", null],
+    ["https://www.olx.pl/d/oferta/dom-w-zabudowie-blizniaczej-CID3-ID1dHMjx.html", "olx:1dHMjx"],
+    ["https://m.olx.pl/d/oferta/dom-w-zabudowie-blizniaczej-CID3-ID1dHMjx.html?reason=observed", "olx:1dHMjx"],
+    ["https://www.olx.pl/nieruchomosci/mieszkania/sprzedaz/", null],
+    ["https://gratka.pl/nieruchomosci/mieszkanie-opole-nowa-wies-krolewska/ob/49832723", "gratka:49832723"],
+    ["https://gratka.pl/nieruchomosci/mieszkanie-opole/ob/49832723/", "gratka:49832723"],
+    ["https://gratka.pl/nieruchomosci/mieszkania/opole", null],
+    ["https://www.morizon.pl/oferta/sprzedaz-mieszkanie-opole-37m2-mzn2048437868", "morizon:2048437868"],
+    ["https://opole.nieruchomosci-online.pl/mieszkanie,z-kuchnia-z-oknem/27014097.html", "nol:27014097"],
+    ["https://www.nieruchomosci-online.pl/mieszkanie,z-kuchnia/27014097.html", "nol:27014097"],
+    ["https://www.otodom.pl.evil.example/pl/oferta/x-ID4Ehz0", null],
+    ["https://evilotodom.pl/pl/oferta/x-ID4Ehz0", null],
+    ["ftp://www.otodom.pl/pl/oferta/x-ID4Ehz0", null],
+    ["https://example.com/ob/49832723", null],
+    ["not a url", null]
+  ]
+}

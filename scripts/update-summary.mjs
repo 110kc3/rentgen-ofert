@@ -390,6 +390,7 @@ const updatedDates = published
 const latestDate = updatedDates.at(-1) || new Date().toISOString().slice(0, 10);
 const sitemapRows = [
   `  <url><loc>${BASE}/</loc><lastmod>${latestDate}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+  `  <url><loc>${BASE}/sprawdz.html</loc><lastmod>${latestDate}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>`,
   ...published.flatMap((region) => {
     const date = String(region.data.updated || latestDate).slice(0, 10);
     return [
@@ -437,6 +438,8 @@ writeFileSync(join(SITE, 'llms.txt'), `# Rentgen ofert — Poland regional prope
 - ${BASE}/ — national region picker
 - ${BASE}/data/regions.json — configured and published region catalog with counts, freshness, health and byte size
 - ${BASE}/sitemap.xml — published regional pages
+- ${BASE}/sprawdz.html?u=<portal ad URL> — history of one Otodom, OLX, Gratka, Morizon or nieruchomosci-online ad
+- ${BASE}/lookup/manifest.json — portal ad lookup index (schema 1); keys like otodom:<id> sit in lookup/NNN.json, shard = FNV-1a(key) % shards
 
 ## Published regions
 

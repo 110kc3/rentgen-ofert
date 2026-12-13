@@ -82,7 +82,24 @@ const $ = (sel) => document.querySelector(sel);
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cssEsc = (s) => (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/[^a-zA-Z0-9_-]/g, "\\$&");
-const apply = () => { persist(); render(); };
+const FOCUS_PARAMS = ["o", "a"];
+function focusFromLocation() {
+  const params = new URLSearchParams(location.search);
+  if (params.get("o")) return { kind: "current", key: params.get("o") };
+  if (params.get("a")) return { kind: "archive", key: params.get("a") };
+  return null;
+}
+function leaveFocus() {
+  if (!state.focus) return;
+  state.focus = null;
+  $("#focus-bar").hidden = true;
+  try {
+    const url = new URL(location.href);
+    FOCUS_PARAMS.forEach((name) => url.searchParams.delete(name));
+    history.replaceState(null, "", url.pathname + url.search + url.hash);
+  } catch (e) {}
+}
+const apply = () => { leaveFocus(); persist(); render(); };
 
 function showRegionMessage(title, body) {
   const controls = document.querySelector(".controls");
@@ -182,6 +199,7 @@ async function boot() {
   wireCardOpen();
   wireLazyDetails();
   restoreFilters();
+  state.focus = focusFromLocation();
   render();
   wireMap();
 }
@@ -919,8 +937,50 @@ function watchSentinel() {
   if (sentinel) moreObserver.observe(sentinel);
 }
 
+async function focusedListing(focus) {
+  if (focus.kind === "current") return state.byUrl.get(focus.key) || null;
+  await loadArchive();
+  return state.archiveByKey.get(focus.key) || null;
+}
+
+function showFocusBar(text) {
+  const bar = $("#focus-bar");
+  bar.hidden = false;
+  bar.innerHTML = `<span>${escapeHtml(text)}</span> <button type="button" id="focus-clear">Pokaż wszystkie oferty</button>`;
+  $("#focus-clear").onclick = () => { leaveFocus(); render(); };
+}
+
+function renderFocus() {
+  const focus = state.focus;
+  view = [];
+  rendered = 0;
+  if (moreObserver) moreObserver.disconnect();
+  $("#count").textContent = "";
+  showFocusBar("Pokazujesz jedną ofertę otwartą z linku.");
+  $("#grid").innerHTML = `<div class="empty" role="status">Wczytywanie oferty…</div>`;
+  focusedListing(focus).then((listing) => {
+    if (state.focus !== focus) return;
+    if (!listing) {
+      $("#grid").innerHTML = `<div class="empty"><b>Tej oferty nie ma w bieżącej bazie.</b>
+        <p>Baza mogła zostać zaktualizowana po utworzeniu linku. Sprawdź ogłoszenie ponownie w <a href="sprawdz.html">wyszukiwarce po linku</a>.</p></div>`;
+      return;
+    }
+    view = [listing];
+    $("#grid").innerHTML = card(listing);
+    $("#grid").querySelectorAll(".card details.tl, .card details.offers")
+      .forEach((element) => { element.open = true; });
+    $("#focus-bar").scrollIntoView({ block: "start" });
+    if (state.mapOn) updateMapMarkers();
+  }).catch(() => {
+    if (state.focus !== focus) return;
+    $("#grid").innerHTML = '<div class="empty" role="status">Nie udało się wczytać oferty. <button type="button" id="retry-focus">Spróbuj ponownie</button></div>';
+    $("#retry-focus").onclick = render;
+  });
+}
+
 function render() {
   syncKWButton();
+  if (state.focus) { renderFocus(); return; }
   if (inArchive() && !state.archive) {
     view = [];
     rendered = 0;

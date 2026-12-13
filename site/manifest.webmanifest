@@ -1,0 +1,21 @@
+{
+  "id": "./sprawdz.html",
+  "name": "Rentgen ofert — sprawdź ogłoszenie",
+  "short_name": "Rentgen",
+  "description": "Historia ceny i wystawień ogłoszenia z Otodom, OLX, Gratki, Morizon lub nieruchomosci-online.",
+  "lang": "pl",
+  "start_url": "./sprawdz.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#1f6feb",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "share_target": {
+    "action": "./sprawdz.html",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
+}

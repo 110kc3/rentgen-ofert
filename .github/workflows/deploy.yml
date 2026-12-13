@@ -15,6 +15,7 @@ on:
       - "scripts/update-summary.mjs"
       - "scripts/templates/**"
       - "scripts/region_storage.py"
+      - "scripts/build_lookup.py"
       - ".github/workflows/deploy.yml"
   workflow_run:
     workflows: ["Update listings"]
@@ -85,7 +86,7 @@ jobs:
         run: python -m pytest -q
       - name: Check JavaScript syntax
         run: |
-          for script in site/*.js scripts/*.mjs tests/*.cjs; do
+          for script in site/*.js extension/*.js scripts/*.mjs tests/*.cjs; do
             node --check "$script"
           done
       - name: Validate regional catalog
@@ -115,6 +116,8 @@ jobs:
           done
           test -d site/data || { echo "::error::no data on any branch"; exit 1; }
           rm -f site/data/*/history.json.gz   # pipeline-only store, not served
+      - name: Build the portal-link lookup index
+        run: python -m scripts.build_lookup
       # Builds the national picker and stable regional pages, then bakes live
       # counts into their summaries, Dataset JSON-LD, sitemap, regions.json and
       # llms.txt — no commit to main (ubuntu runners ship Node).

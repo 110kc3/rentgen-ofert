@@ -16,6 +16,8 @@ Read [TODO.md](TODO.md) and [README.md](README.md) before changing implementatio
 - Runtime: Python 3.11 (`.venv`).
 - Test: `.venv/bin/pytest -q`.
 - Build / static site: `python3 -m site.build` (or project-specific pipeline).
+- Link lookup index: `python -m scripts.build_lookup`; extension package:
+  `python -m scripts.package_extension` (`extension/lookup.js` must equal `site/lookup.js`).
 
 ## Workflow
 

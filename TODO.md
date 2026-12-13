@@ -7,7 +7,33 @@ its historical task lists do not authorize additional work.
 
 ## Current — 2026-12-13
 
-Last completed slice: the owner selected verifying the December 1 commit and
+Last completed slice: the owner selected all four proposals for looking up an ad
+someone has already found on a portal ("do 1 2 3 4"). All four are implemented;
+the full offline suite passes locally (`.venv/bin/pytest -q`). Format, limits and
+verification: [docs/LOOKUP.md](docs/LOOKUP.md).
+
+- [x] **1 — Lookup by link.** `sprawdz.html?u=<ad URL>` shows status, first seen,
+  first/current/highest price, price changes, relistings and portals, plus a button
+  to the card. A miss is explicit about why: covered regions with their data dates,
+  newer than the last update, partial Otodom/OLX coverage, sale houses/flats only.
+  `scripts/build_lookup.py` (run in `deploy.yml` after the overlay) writes
+  `site/lookup/` by portal ad ID, including other portals' offers and old timeline
+  URLs. Region pages accept `?o=<card URL>` / `?a=<detail_key>` and show that
+  single card with its history open.
+- [x] **2 — Android share target.** `manifest.webmanifest` declares the web app
+  (192/512 icons from `scripts/render_icons.py`) and a GET `share_target`; the page
+  takes the first link from `url`, `text` or `title`.
+- [x] **3 — Bookmarklet** on `sprawdz.html`.
+- [x] **4 — Browser extension** `extension/` 0.1.0 (Manifest V3): a panel on ad
+  pages for the five portals, the toolbar button opens the lookup, and in-page
+  navigation is handled. `python -m scripts.package_extension` verifies and zips it.
+  It was checked unpacked in Chromium against a local index (found, missing,
+  results page, in-page navigation).
+
+Verification pending: the first `Deploy site` run with `build_lookup`, a production
+lookup, and the share target on a real Android device.
+
+Earlier on December 13 the owner selected verifying the December 1 commit and
 investigating the nieruchomosci-online archive rate limiting. Neither needed
 a code change.
 
@@ -48,6 +74,10 @@ a code change.
 None.
 
 ### Owner actions / blocked
+
+- Extension store submission (Chrome Web Store developer account, listing and
+  screenshots) is an owner decision; `extension/PRIVACY.md` and the permission
+  reasons in `extension/README.md` are ready for it.
 
 - Storage & expansion provider selection: S3/R2 object storage infrastructure
   selection remains unselected by owner; planning-only phase complete.

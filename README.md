@@ -5,6 +5,7 @@ Polish real estate sale listing aggregator and market intelligence engine, combi
 - **Cross-portal aggregation:** Normalizes and de-duplicates sale listings from Otodom, OLX, Gratka, Morizon, and Nieruchomości-online.
 - **RCN transaction benchmarks:** Integrates official GUGiK Rejestr Cen Nieruchomości transaction data to compare asking prices with actual closed deals.
 - **Price drops & relistings:** Tracks asking price history, delistings, and reappearing listings over time.
+- **Look up an ad you already found:** paste an Otodom, OLX, Gratka, Morizon or n-online link at `sprawdz.html`, share it to the installed web app on Android, use the bookmarklet, or install the [browser extension](extension/README.md) for a panel on the ad page ([details](docs/LOOKUP.md)).
 - **Static architecture:** Fast, searchable client-side UI with Leaflet map clusters and private KW (*księga wieczysta*) verification viewer.
 - **Documentation:** [`TODO.md`](TODO.md) · [`POLAND_ROLLOUT.md`](POLAND_ROLLOUT.md) · [`docs/`](docs/)
 
@@ -30,6 +31,7 @@ Otodom alone can be capped with `RENTGEN_OTODOM_MAX_PAGES`, default 300):
 ```bash
 RENTGEN_REGION=slaskie RENTGEN_MAX_PAGES=3 RENTGEN_DELAY=0.3 python -m scraper.main
 node scripts/update-summary.mjs
+python -m scripts.build_lookup
 python -m http.server 8000 -d site
 ```
 
