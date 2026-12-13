@@ -1,11 +1,73 @@
 # Current queue — rentgen-ofert
 
-Updated 2026-12-01. This file owns accepted work and the next-session handoff.
+Updated 2026-12-13. This file owns accepted work and the next-session handoff.
 [Development history](docs/HISTORY.md) preserves the former diary and unselected
 ideas. [POLAND_ROLLOUT.md](POLAND_ROLLOUT.md) owns expansion and capacity gates;
 its historical task lists do not authorize additional work.
 
-## Current — 2026-12-01
+## Current — 2026-12-13
+
+Last completed slice: the owner selected verifying the December 1 commit and
+investigating the nieruchomosci-online archive rate limiting. Neither needed
+a code change.
+
+- [x] **`add721a` verified in production.** Every `Update listings`,
+  `Deploy site` and `Publication freshness` run from December 9 to 13 passed on
+  it. Śląskie scrape
+  [49030760937](https://github.com/110kc3/rentgen-ofert/actions/runs/49030760937)
+  (December 12, 2 h 09 min, 37,003 properties) walked the Otodom flat search
+  to page 252 of 252 with 315/315 requests and no refusal, so `our page cap` no
+  longer appears. No **Source decline warning** was raised. Deploy
+  [49043184302](https://github.com/110kc3/rentgen-ofert/actions/runs/49043184302)
+  and Opolskie scrape
+  [49058849022](https://github.com/110kc3/rentgen-ofert/actions/runs/49058849022)
+  ran on the `@v7` actions; freshness run
+  [49068789527](https://github.com/110kc3/rentgen-ofert/actions/runs/49068789527)
+  passed.
+- [x] **nieruchomosci-online archive rate limiting: working as designed.**
+  The repeated "52 partitions pending" was two separate cycles that happened
+  to show the same number, not a stalled one. The bounded archive
+  (`_bounded_archive`, 15-minute budget, `probe_session`, stops at the first
+  HTTP 429) checkpoints into `cache/nol_archive_<region>.json` and resumes
+  next run. Śląskie runs from November 29 to December 2 drained 50 → 44 → 33 →
+  31 → 0 pending, completing on December 2 (49,486 records). The 7-day cadence
+  started a new cycle on December 9: 110 → 57 → 54 → 54 → 52, at about
+  6,000–9,000 new records a run despite 429s (the 36-second December 11 run
+  made almost none). Opolskie completed its cycle on December 13
+  (53 → 49 → 0, 7,787 records). A cycle takes 4–6 Śląskie runs, inside its
+  7-day interval. Pending archive work does not mark the region partial.
+- **Finding: why Śląskie health is "partial".** `meta.json` coverage marks
+  only OLX flat (`partition_total_shortfall`, 1 of 5,479 ads matches no price
+  band) and Otodom flat (`incomplete_searches`, `coverage_shortfall`) as
+  partial. Otodom flat walked all 252 pages but served only 12,918 unique ads
+  of 18,112 stated (71.3%): pages yield about 50 new ads of 72, so the unbanded
+  pagination repeats ads. Not acted on; see the proposals below.
+
+### Accepted next work
+
+None.
+
+### Owner actions / blocked
+
+- Storage & expansion provider selection: S3/R2 object storage infrastructure
+  selection remains unselected by owner; planning-only phase complete.
+- Two-region stability clock: both regions have published on schedule without
+  override since November 27; starting the 7-day clock that gates a new region
+  is an owner decision.
+
+### Unselected proposals (not accepted work)
+
+- Otodom flat coverage: try the existing banded Otodom search
+  (`RENTGEN_OTODOM_BANDS=1`) locally to see whether price bands recover the
+  ~5,200 repeated-away ads; acceptance would be Otodom flat at least 95% of the
+  stated total within the run budget.
+- Śląskie run time grew from 84–91 min (October) to about 2 h 10 min; the
+  Otodom cap lift explains only about 8 minutes of it.
+- November 14 triage items 6 (B2/B3 history and delisting date; B3 changes
+  behaviour that existing tests encode) and 9 (demo dataset, diagram, case
+  study, features).
+
+## Completed — 2026-12-01 health-check items 3–6
 
 Last completed slice: the owner selected health-check proposals 3, 4, 5 and 6.
 Items 4–6 are implemented; item 3 needed no code change. 573 offline tests pass
@@ -36,31 +98,7 @@ locally both with and without `GITHUB_EVENT_NAME=schedule`.
   Node 20 versions were v5/v4/v3). `include-hidden-files: true` keeps
   `site/.nojekyll` in the Pages artifact, matching the v3 contents.
 
-### Accepted next work
-
-None. Remaining proposals are the unselected November 14 triage items below.
-
-### Owner actions / blocked
-
-- Storage & expansion provider selection: S3/R2 object storage infrastructure selection remains unselected by owner; planning-only phase complete.
-- Two-region stability clock: both regions publish on schedule again since
-  November 27; starting the 7-day clock that gates a new region is an owner decision.
-- Remaining triage proposals stay unselected: 6 (B2/B3 history and delisting
-  date; B3 changes behaviour that existing tests encode) and 9 (demo dataset,
-  diagram, case study, features).
-
-### Pending verification
-
-- `db6c3d7` verified: scheduled Śląskie runs published on it (see above).
-- The December 1 commit changes `deploy.yml` and `agent-instructions.yml`, so both
-  run on push and exercise the new action versions. `update.yml` has no push
-  trigger (the November 18 note below about one was wrong); the next scheduled
-  Śląskie scrape (06:00/18:00 UTC) is the first run on `checkout@v7`,
-  `setup-python@v7`, the 300-page Otodom cap and the decline warning. Check that
-  the Otodom flat row no longer reports `our page cap`, the run time, any
-  **Source decline warning** line, its `Deploy site` run, the next Opolskie run
-  (`upload-artifact@v7` marker) and `Publication freshness` in
-  [Actions](https://github.com/110kc3/rentgen-ofert/actions).
+Verified on December 13; see the current section.
 
 ## Completed — 2026-11-29 health-check items 1 and 2
 
