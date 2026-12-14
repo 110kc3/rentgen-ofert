@@ -35,7 +35,7 @@ of this push.
 ### Accepted next work (owner-selected December 14)
 
 - [ ] **5 — Chrome Web Store submission (owner action).** Developer account (one-off
-  fee), the 0.2.0 zip from `python -m scripts.package_extension`, real screenshots,
+  fee), the 0.3.0 zip from `python -m scripts.package_extension`, real screenshots,
   `extension/PRIVACY.md` and the permission reasons. Done when: the listing is live
   and the extension README links to it instead of developer-mode install.
 - [ ] **6 — Basic usage counting.** Count lookups (hit or miss) and extension
@@ -57,6 +57,18 @@ of this push.
 - [ ] **8 — Android share-target check (owner, real device).** Install the site
   from Chrome, then Share → Rentgen from the Otodom app. Done when: the result opens.
   Record the Android/Chrome version.
+
+- [x] **9 — Extension on phones (0.3.0, owner request December 14).** The same
+  folder now loads in Firefox, including Firefox for Android: a Firefox background
+  list, a gecko id, the no-data-collection declaration, and badge calls skipped where
+  unsupported. On narrow screens the panel is full width, with larger touch targets.
+  The packager enforces the Firefox keys. Checked in Chromium at 390 px on a real
+  Opolskie ad key; Firefox itself was not run here.
+- [ ] **10 — Firefox add-on listing (owner action).** Submit
+  `dist/rentgen-ofert-extension-0.3.0.zip` to addons.mozilla.org (free; reuse
+  `extension/PRIVACY.md` and the permission reasons). Done when: it installs from
+  Firefox for Android and the panel shows on a tracked Otodom ad on a real phone.
+  Then link the listing from `sprawdz.html` and the extension README.
 
 ### Owner actions / blocked
 

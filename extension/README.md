@@ -11,8 +11,14 @@ Clicking the toolbar icon opens
 [`sprawdz.html`](https://110kc3.github.io/rentgen-ofert/sprawdz.html) for the
 current tab.
 
-It targets Chromium browsers (Chrome, Edge, Brave, Opera) with Manifest V3. It is not
-in a store yet.
+It targets Chromium browsers (Chrome, Edge, Brave, Opera) and Firefox, including
+Firefox for Android, from one Manifest V3 folder. It is not in a store yet. On
+narrow screens the panel spans the bottom of the screen with a large close button
+and a full-width link.
+
+On phones, Firefox for Android is the browser that runs it: Chrome for Android has
+no extensions, and Safari on iPhone needs a separate app built in Xcode. Orion on
+iPhone can install Firefox add-ons, but nobody has tried it with this one.
 
 ## Install (developer mode)
 
@@ -22,6 +28,25 @@ in a store yet.
    and select the `extension/` folder.
 3. Open an ad, e.g. one from Otodom. The panel appears in the bottom-right corner.
    **×** hides it for that ad until the tab is closed.
+
+## Install on Firefox (desktop and Android)
+
+Firefox only installs signed add-ons, so this needs the zip from
+`python -m scripts.package_extension` submitted to
+[addons.mozilla.org](https://addons.mozilla.org/developers/) (owner action; free).
+A listed add-on can be installed from the Firefox for Android add-on catalogue.
+For a desktop test without signing, open `about:debugging#/runtime/this-firefox`,
+choose **Load Temporary Add-on** and pick `extension/manifest.json`.
+
+In Firefox, Manifest V3 site access can be optional. If no panel appears on an
+ad, open the add-on's settings and allow it on the portals.
+
+Firefox has no service worker for extensions. It loads `background.scripts`
+(`lookup.js`, then `background.js`), while Chrome uses `service_worker`, which
+imports `lookup.js` itself. Toolbar badge calls are skipped where a browser does
+not support them; on Android the add-on is listed in the menu instead of a toolbar.
+The packager rejects a manifest without the Firefox background list, the gecko id
+or the `data_collection_permissions` declaration that addons.mozilla.org requires.
 
 ## How it works
 
@@ -56,6 +81,9 @@ decision. The store listing must reuse the privacy statement and permission reas
 above.
 
 ## Changelog
+
+- **0.3.0 (2026-12-14)**: Firefox and Firefox for Android support from the same
+  folder, and a full-width, larger-touch panel on narrow screens.
 
 - **0.2.0 (2026-12-14)**: panel only on tracked ads, a toolbar badge (✓ / –)
   instead of the "not tracked" panel, a one-sentence headline, and the first

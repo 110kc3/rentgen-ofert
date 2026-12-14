@@ -103,6 +103,13 @@ def test_extension_ships_the_site_lookup_client_and_packages(tmp_path):
     assert archive.name.startswith("rentgen-ofert-extension-")
 
 
+def test_firefox_manifest_requirements_are_enforced():
+    manifest, _ = package_extension.problems()
+    assert package_extension.firefox_problems(manifest) == []
+    broken = {**manifest, "background": {"service_worker": "background.js"}, "browser_specific_settings": {}}
+    assert len(package_extension.firefox_problems(broken)) == 3
+
+
 def test_browser_client_agrees_with_builder(tmp_path):
     site = _site(tmp_path)
     build_lookup.build(site)

@@ -19,6 +19,12 @@
     .muted { color: #6b7280; }
     a { display: inline-block; margin-top: 8px; color: #fff; background: #1f6feb; border-radius: 8px;
       padding: 6px 10px; text-decoration: none; font-weight: 600; }
+    @media (max-width: 600px) {
+      .panel { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-width: none;
+        font-size: 14px; padding: 10px 12px; }
+      .close { font-size: 24px; min-width: 44px; min-height: 44px; margin: -12px -12px -12px 0; }
+      a { display: block; text-align: center; padding: 10px 12px; }
+    }
     @media (prefers-color-scheme: dark) {
       .panel { background: #181c22; color: #e6e8eb; border-color: #2a2f37; }
       .muted, .close { color: #9aa3ad; }

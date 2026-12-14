@@ -1,6 +1,6 @@
 "use strict";
 
-importScripts("lookup.js");
+if (typeof RentgenLookup === "undefined") importScripts("lookup.js");
 
 const SITE = "https://110kc3.github.io/rentgen-ofert/";
 const MANIFEST_TTL_MS = 30 * 60 * 1000;
@@ -29,12 +29,21 @@ const BADGES = {
   missing: { text: "–", color: "#6b7280", title: "Rentgen ofert: nie śledzimy tego ogłoszenia (region lub portal poza bazą)" },
 };
 
+function callActionIfSupported(method, details) {
+  const action = chrome.action;
+  if (!action || typeof action[method] !== "function") return;
+  try {
+    const pending = action[method](details);
+    if (pending && typeof pending.catch === "function") pending.catch(() => {});
+  } catch (unsupportedOnThisBrowser) {}
+}
+
 function setBadge(tabId, status) {
   if (tabId == null) return;
   const badge = BADGES[status];
-  chrome.action.setBadgeText({ tabId, text: badge ? badge.text : "" });
-  chrome.action.setTitle({ tabId, title: badge ? badge.title : "Sprawdź to ogłoszenie w Rentgen ofert" });
-  if (badge) chrome.action.setBadgeBackgroundColor({ tabId, color: badge.color });
+  callActionIfSupported("setBadgeText", { tabId, text: badge ? badge.text : "" });
+  callActionIfSupported("setTitle", { tabId, title: badge ? badge.title : "Sprawdź to ogłoszenie w Rentgen ofert" });
+  if (badge) callActionIfSupported("setBadgeBackgroundColor", { tabId, color: badge.color });
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {

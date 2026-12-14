@@ -19,10 +19,23 @@ PACKAGED = ("manifest.json", "background.js", "content.js", "lookup.js",
 def referenced_files(manifest):
     files = set(manifest["icons"].values()) | set(manifest["action"]["default_icon"].values())
     files.add(manifest["background"]["service_worker"])
+    files.update(manifest["background"].get("scripts", []))
     for script in manifest["content_scripts"]:
         files.update(script.get("js", []))
         files.update(script.get("css", []))
     return files
+
+
+def firefox_problems(manifest):
+    found = []
+    if manifest["background"].get("scripts") != ["lookup.js", manifest["background"]["service_worker"]]:
+        found.append("background.scripts must load lookup.js before the service worker file for Firefox")
+    gecko = manifest.get("browser_specific_settings", {}).get("gecko", {})
+    if not gecko.get("id"):
+        found.append("browser_specific_settings.gecko.id is required for Firefox")
+    if "data_collection_permissions" not in gecko:
+        found.append("browser_specific_settings.gecko.data_collection_permissions is required by addons.mozilla.org")
+    return found
 
 
 def problems():
@@ -34,6 +47,7 @@ def problems():
     for name in PACKAGED:
         if not (EXTENSION / name).is_file():
             found.append(f"missing extension/{name}")
+    found.extend(firefox_problems(manifest))
     if (EXTENSION / "lookup.js").read_bytes() != (ROOT / "site" / "lookup.js").read_bytes():
         found.append("extension/lookup.js differs from site/lookup.js; copy it again")
     return manifest, found
