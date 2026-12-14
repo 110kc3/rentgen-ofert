@@ -47,6 +47,13 @@ of this push.
   whether price bands recover the ~5,200 ads lost to repeated pages. Done
   when: Otodom flat coverage is at least 95% of the stated total within the run
   budget, so fewer in-region links miss.
+  **In progress (December 14):** the Pi is now 403'd by Otodom's CDN on the first
+  request, so the read-only **Otodom band probe** workflow measures it on GitHub
+  runners (run
+  [49329733442](https://github.com/110kc3/rentgen-ofert/actions/runs/49329733442),
+  queued behind the Śląskie scrape). The production log shows the loss is the deep
+  tail (pages 201–252 yield 10–28 new of 72, against about 60 before page 150), which bands
+  avoid. Decision rule and results: [docs/OTODOM_BANDS.md](docs/OTODOM_BANDS.md).
 - [ ] **8 — Android share-target check (owner, real device).** Install the site
   from Chrome, then Share → Rentgen from the Otodom app. Done when: the result opens.
   Record the Android/Chrome version.

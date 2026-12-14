@@ -26,4 +26,43 @@ between requests, stops at the first refusal, uploads a JSON artifact):
 
 ## Results
 
-Pending the first run.
+### From the production log (December 14)
+
+Śląskie scrape
+[49030760937](https://github.com/110kc3/rentgen-ofert/actions/runs/49030760937)
+(December 12, 315/315 Otodom requests, no refusal) logged new ads per 72-ad flat
+page:
+
+| Pages | Mean new per page | Min–max |
+|---|---:|---|
+| 1–50 | 58 | 24–72 |
+| 51–150 | 64 | 7–72 |
+| 151–200 | 51 | 9–72 |
+| 201–225 | 27.5 | 0–57 |
+| 226–252 | 10 | 0–40 |
+
+The loss is mostly in the deep tail, not spread evenly. Through page 150, about 10%
+of each page repeats (consistent with promoted ads), but past page 200 Otodom
+serves mostly ads already seen. This matches the earlier note in `scraper/bands.py`
+that pages past ~150 come back thin and erratic. Price bands keep each search well
+under 150 pages, so they target exactly this loss. The open question is whether
+Otodom still refuses band searches (HTTP 405 in August).
+
+### Probe run
+
+[49329733442](https://github.com/110kc3/rentgen-ofert/actions/runs/49329733442),
+dispatched December 14 16:03 UTC, queued behind the running Śląskie scrape.
+Results pending.
+
+## Decision rule
+
+Enable `RENTGEN_OTODOM_BANDS=1` for Śląskie if:
+
+- the probe is not refused;
+- the seed bands sum to at least the unbanded stated total;
+- the band walk keeps at least 95% of its stated ads.
+
+Then confirm on two scheduled runs that Otodom flat reaches at least 95% of
+the stated total, with no refusal, within the run budget (the Śląskie run now takes
+about 2 h 10 min; bands add about 250 pages, about 8 minutes at the current
+request rate). If the probe is refused, keep bands off and record the status.
