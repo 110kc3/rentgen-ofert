@@ -62,3 +62,16 @@ test('a broken index is an error, not a miss', async () => {
   const fetcher = async () => ({ ok: false, status: 503, json: async () => null });
   await assert.rejects(lookup.find('https://www.otodom.pl/pl/oferta/x-ID4Ehz0', { base: BASE, fetcher }));
 });
+
+test('headline leads with time on market and the recorded price change', () => {
+  const now = Date.parse('2026-12-14T00:00:00Z');
+  const cut = { c: 'x', s: { fs: '2026-07-17', p0: 400000, p: 380000, pc: 2, rl: 1, p0d: '2026-09-01' } };
+  assert.equal(lookup.headline(cut, now), 'Na rynku od 150 dni · cena obniżona 2 razy, łącznie o 5% (20 000 zł) · wystawione ponownie 1 raz.');
+  assert.match(lookup.leverage(cut, now), /przestrzeń do negocjacji/);
+  const flat = { c: 'x', s: { fs: '2026-12-04', p0: 400000, p: 400000, p0d: '2026-12-05' } };
+  assert.equal(lookup.headline(flat, now), 'Na rynku od 10 dni · cena bez zmian od 2026-12-05.');
+  assert.equal(lookup.leverage(flat, now), null);
+  const sold = { a: 'k', s: { sd: true, dl: '2026-06-01', p0: 900000, p: 900000 } };
+  assert.equal(lookup.headline(sold, now), 'Sprzedane wg RCN, zniknęło z portali 2026-06-01.');
+  assert.equal(lookup.leverage(sold, now), null);
+});

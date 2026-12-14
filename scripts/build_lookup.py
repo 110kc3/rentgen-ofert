@@ -67,13 +67,14 @@ def observed_prices(face, detail):
                 if isinstance(e, dict) and e.get("kind") in ("listed", "relist", "price")
                 and isinstance(e.get("price"), (int, float))]
     if timeline:
-        return [e["price"] for e in sorted(timeline, key=lambda e: e.get("date") or "")]
-    return [p["price"] for p in face.get("price_history") or []
+        return [(e.get("date"), e["price"]) for e in sorted(timeline, key=lambda e: e.get("date") or "")]
+    return [(p.get("date"), p["price"]) for p in face.get("price_history") or []
             if isinstance(p, dict) and isinstance(p.get("price"), (int, float))]
 
 
 def summarize(face, detail):
-    prices = observed_prices(face, detail)
+    observed = observed_prices(face, detail)
+    prices = [price for _, price in observed]
     timeline = [e for e in detail.get("timeline") or [] if isinstance(e, dict)]
     relists = sum(1 for e in timeline if e.get("kind") == "relist")
     summary = {
@@ -85,6 +86,7 @@ def summarize(face, detail):
         "fs": face.get("first_seen"),
         "p": face.get("price") if face.get("price") is not None else (prices[-1] if prices else None),
         "p0": prices[0] if prices else None,
+        "p0d": observed[0][0] if observed else None,
         "pmax": max(prices) if prices else None,
         "pc": sum(1 for e in timeline if e.get("kind") == "price") or None,
         "rl": relists or (1 if face.get("relisted") else None),

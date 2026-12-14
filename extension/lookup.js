@@ -77,6 +77,47 @@
     return { abs: now - first, pct: (now - first) / first * 100 };
   }
 
-  root.RentgenLookup = { PORTALS, extractUrl, find, portalKey, priceChange, shardOf };
+  const PLN = new Intl.NumberFormat("pl-PL");
+  const PCT = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 1 });
+
+  function daysBetween(date, now) {
+    const time = Date.parse(date);
+    return Number.isFinite(time) ? Math.max(0, Math.floor((now - time) / 864e5)) : null;
+  }
+
+  function times(count) {
+    return count === 1 ? "1 raz" : `${count} razy`;
+  }
+
+  function headline(entry, now = Date.now()) {
+    const s = (entry && entry.s) || {};
+    const parts = [];
+    const days = s.fs ? daysBetween(s.fs, now) : null;
+    if (entry && entry.a) parts.push(s.sd ? `Sprzedane wg RCN, zniknęło z portali ${s.dl || ""}`.trim() : `Wycofane z portali ${s.dl || ""}`.trim());
+    else if (days != null) parts.push(`Na rynku od ${days} dni`);
+    const change = priceChange(s);
+    if (change && change.abs < 0)
+      parts.push(`cena obniżona${s.pc ? ` ${times(s.pc)}` : ""}, łącznie o ${PCT.format(-change.pct)}% (${PLN.format(-change.abs)} zł)`);
+    else if (change)
+      parts.push(`cena podniesiona o ${PCT.format(change.pct)}% (${PLN.format(change.abs)} zł)`);
+    else if (s.p0d)
+      parts.push(`cena bez zmian od ${s.p0d}`);
+    if (s.rl) parts.push(`wystawione ponownie ${times(s.rl)}`);
+    const text = parts.join(" · ");
+    return text ? `${text.charAt(0).toUpperCase()}${text.slice(1)}.` : "";
+  }
+
+  function leverage(entry, now = Date.now()) {
+    const s = (entry && entry.s) || {};
+    if (entry && entry.a) return null;
+    const days = s.fs ? daysBetween(s.fs, now) : null;
+    const change = priceChange(s);
+    const signals = [days != null && days >= 90, Boolean(change && change.abs < 0), Boolean(s.rl)].filter(Boolean).length;
+    if (signals >= 2) return "Sprzedający już czeka lub ustępował — jest przestrzeń do negocjacji.";
+    if (signals === 1) return "Jest jeden argument do negocjacji — szczegóły w pełnej historii.";
+    return null;
+  }
+
+  root.RentgenLookup = { PORTALS, extractUrl, find, headline, leverage, portalKey, priceChange, shardOf };
   if (typeof module !== "undefined" && module.exports) module.exports = root.RentgenLookup;
 })(typeof globalThis !== "undefined" ? globalThis : this);

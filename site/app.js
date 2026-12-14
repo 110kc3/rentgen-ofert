@@ -198,6 +198,7 @@ async function boot() {
   wirePinButtons();
   wireCardOpen();
   wireLazyDetails();
+  wireNegotiationCopy();
   restoreFilters();
   state.focus = focusFromLocation();
   render();
@@ -900,6 +901,8 @@ async function fillCardDetails(cardEl) {
     .forEach((el) => { el.innerHTML = offersRows(l); });
   cardEl.querySelectorAll("details.tl .tl-body")
     .forEach((el) => { el.innerHTML = tlBody(l); });
+  cardEl.querySelectorAll("details.nego .nego-body")
+    .forEach((el) => { el.innerHTML = negoBody(l); });
   const ul = cardEl.querySelector(".pin-ul");
   if (ul && !ul.value && l.street) ul.value = l.street;
 }
@@ -1052,11 +1055,11 @@ function historyBlock(l) {
     const t = also.map((o) => (o.price != null ? `${PLN.format(o.price)} zł` : "?")).join(", ");
     bits.push(`<span class="trail">także wystawione: ${t}</span>`);
   } else if (ph.length > 1) {
-    bits.push(`<span class="trail">${ph.map((x) => PLN.format(x.price)).join(" → ")} zł</span>`);
+    bits.push(`<span class="trail" title="Ceny zanotowane przez Rentgen od ${escapeHtml(ph[0].date || "")}; wcześniejszych zmian nie znamy">zanotowane ceny: ${ph.map((x) => PLN.format(x.price)).join(" → ")} zł</span>`);
   } else if (l.relisted && l.prev_price != null) {
     bits.push(`<span class="trail">wcześniej ${PLN.format(l.prev_price)} zł</span>`);
   }
-  if (l.first_seen) bits.push(`<span class="since">na rynku od ${l.first_seen}</span>`);
+  if (l.first_seen) bits.push(`<span class="since" title="Data publikacji podana przez portal albo pierwsza obserwacja Rentgen, jeśli wcześniejsza">na rynku od ${l.first_seen}</span>`);
   return bits.length ? `<div class="hist">${bits.join(" · ")}</div>` : "";
 }
 
@@ -1135,41 +1138,63 @@ function vsRcnLine(l) {
   return `<div class="vsrcn ${cls}" title="${escapeHtml(tip)}">vs transakcje RCN: <b>${sign}${b.gapPct.toFixed(0)}%</b> <span class="vsrcn-med">(mediana ${PLN.format(b.med)} zł/m²)</span></div>`;
 }
 
+const NEGO_NOUN = { flat: "mieszkania", house: "domy" };
+
+function negotiationOf(l) {
+  const bench = l._bench
+    ? { ...l._bench, label: [NEGO_NOUN[l.type], BUCKET_LABEL[l._bench.bucket]].filter(Boolean).join(" ") }
+    : null;
+  return RentgenNegotiation.assess(l, {
+    bench, gap: gapStatOf(l), discount: discountOf(l), stale: staleOf(l.locality),
+  });
+}
+
+function negoList(items, cls) {
+  return items.length ? `<ul class="${cls}">${items.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>` : "";
+}
+
+function negoBody(l) {
+  const result = negotiationOf(l);
+  const range = result.range
+    ? `<div class="nego-range">Orientacyjna pierwsza propozycja: <b>${result.range.low === result.range.high ? `ok. ${PLN.format(result.range.low)}` : `${PLN.format(result.range.low)}–${PLN.format(result.range.high)}`} zł</b>
+        <details class="nego-how"><summary>jak to policzyliśmy</summary>
+        ${negoList(result.range.why, "nego-why")}
+        <p>${result.range.capped ? "Ograniczone do 15% poniżej ceny z ogłoszenia — większa obniżka na start zwykle kończy rozmowę. " : ""}To nie jest wycena: stan techniczny, piętro, KW i okolica mogą uzasadniać inną cenę.</p></details></div>`
+    : "";
+  const seller = result.seller.length
+    ? `<details class="nego-seller"><summary>Co przemawia za sprzedającym (${result.seller.length})</summary>${negoList(result.seller, "nego-list")}</details>`
+    : "";
+  const notes = result.notes.map((n) => `<p class="nego-note">⚠ ${escapeHtml(n)}</p>`).join("");
+  const pending = l._full ? "" : `<p class="nego-note lz">Porównanie cen na innych portalach wczytuje się…</p>`;
+  return `<p class="nego-verdict ${result.verdict.level}">${escapeHtml(result.verdict.text)}</p>
+    ${negoList(result.buyer, "nego-list")}${range}${seller}${notes}${pending}
+    ${result.buyer.length ? `<button type="button" class="nego-copy">Kopiuj argumenty</button>` : ""}`;
+}
+
 function negoBlock(l) {
-  const b = l._bench;
-  const g = gapStatOf(l);
-  if (!b && !g) return "";
-  const rows = [];
-  if (b) {
-    const ppm = ppmOf(l);
-    const sign = b.gapPct > 0 ? "+" : "";
-    rows.push(`podobne (${BUCKET_LABEL[b.bucket] || b.bucket}) w: ${escapeHtml(b.townName)} sprzedawały się wg aktów notarialnych za ` +
-      `<b>${PLN.format(b.med)} zł/m²</b> (typowo ${PLN.format(b.p25)}–${PLN.format(b.p75)} zł/m², ${b.n} transakcji, ost. ${(state.rcnstats || {}).window_months || 24} mies.)` +
-      (ppm != null ? ` — ta oferta: <b>${PLN.format(Math.round(ppm))} zł/m²</b> (${sign}${b.gapPct.toFixed(0)}%)` : ""));
-  }
-  if (g && !l.development) {
-    rows.push(`${g.where ? "w: " + escapeHtml(g.where) : "w województwie"} sprzedaż kończy się typowo ` +
-      `<b>${Math.abs(g.med_pct).toFixed(0)}% ${g.med_pct <= 0 ? "poniżej" : "powyżej"}</b> ostatniej ceny ofertowej` +
-      (g.med_days ? `, po ~${g.med_days} dniach od wystawienia` : "") +
-      ` (${g.n} obserwowanych sprzedaży wg RCN)`);
-  }
-  const st = staleOf(l.locality);
-  if (st && (b || g)) {
-    rows.push(`⚠ rejestr RCN dla: ${escapeHtml(st.name)} kończy się na <b>${escapeHtml(st.last)}</b> ` +
-      `(${st.lag} dni temu) — nowszych transakcji powiat jeszcze nie zgłosił, więc powyższe liczby są starsze niż wyglądają`);
-  }
-  const days = l.first_seen ? Math.round((Date.now() - new Date(l.first_seen)) / 864e5) : null;
-  if (days != null && days >= 0) {
-    const bits = [`oferta na rynku od <b>${days} dni</b>`];
-    if (l.relisted) bits.push("wystawiana ponownie");
-    const d = discountOf(l);
-    if (d.pct >= 1) bits.push(`cena już obniżona o ${d.pct.toFixed(0)}% (−${PLN.format(d.abs)} zł)`);
-    rows.push(bits.join(" · "));
-  }
+  if (l.delisted || l.price == null) return "";
   return `<details class="nego" onclick="event.stopPropagation()">
     <summary>💬 Argumenty do negocjacji</summary>
-    <div class="nego-body">${rows.map((r) => `<div class="nego-row">${r}</div>`).join("")}</div>
+    <div class="nego-body">${negoBody(l)}</div>
   </details>`;
+}
+
+function wireNegotiationCopy() {
+  $("#grid").addEventListener("click", async (e) => {
+    const button = e.target.closest(".nego-copy");
+    if (!button) return;
+    const cardEl = button.closest(".card");
+    const l = cardEl && (cardEl.dataset.detail
+      ? state.archiveByKey && state.archiveByKey.get(cardEl.dataset.detail)
+      : state.byUrl && state.byUrl.get(cardEl.dataset.href));
+    if (!l) return;
+    try {
+      await navigator.clipboard.writeText(RentgenNegotiation.asText(negotiationOf(l), l));
+      button.textContent = "Skopiowano ✓";
+    } catch (error) {
+      button.textContent = "Nie udało się skopiować";
+    }
+  });
 }
 
 function soldBanner(l) {

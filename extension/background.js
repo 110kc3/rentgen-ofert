@@ -24,11 +24,29 @@ function forContentScript(result) {
   return { status: result.status, matches: result.matches || [], manifest };
 }
 
+const BADGES = {
+  found: { text: "✓", color: "#1a7f37", title: "Rentgen ofert: mamy historię tego ogłoszenia" },
+  missing: { text: "–", color: "#6b7280", title: "Rentgen ofert: nie śledzimy tego ogłoszenia (region lub portal poza bazą)" },
+};
+
+function setBadge(tabId, status) {
+  if (tabId == null) return;
+  const badge = BADGES[status];
+  chrome.action.setBadgeText({ tabId, text: badge ? badge.text : "" });
+  chrome.action.setTitle({ tabId, title: badge ? badge.title : "Sprawdź to ogłoszenie w Rentgen ofert" });
+  if (badge) chrome.action.setBadgeBackgroundColor({ tabId, color: badge.color });
+}
+
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  const tabId = sender.tab && sender.tab.id;
+  if (message && message.type === "rentgen-clear") { setBadge(tabId, null); return false; }
   if (!message || message.type !== "rentgen-lookup" || typeof message.url !== "string") return false;
   RentgenLookup.find(message.url, { base: SITE, fetcher: cachingFetch })
-    .then((result) => reply({ ok: true, result: forContentScript(result) }))
-    .catch(() => reply({ ok: false }));
+    .then((result) => {
+      setBadge(tabId, result.status);
+      reply({ ok: true, result: forContentScript(result) });
+    })
+    .catch(() => { setBadge(tabId, null); reply({ ok: false }); });
   return true;
 });
 

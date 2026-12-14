@@ -2,7 +2,6 @@
 
 (() => {
   const PLN = new Intl.NumberFormat("pl-PL");
-  const PCT = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 1 });
   const DISMISSED_KEY = "rentgen-dismissed";
   const STYLE = `
     :host { all: initial; }
@@ -13,6 +12,8 @@
     .head span { flex: 1; color: #1f6feb; }
     .close { background: none; border: 0; font-size: 18px; line-height: 1; cursor: pointer; color: #6b7280; }
     .row { margin: 2px 0; }
+    .lead { font-weight: 700; margin: 2px 0 4px; }
+    .good { color: #1a7f37; font-weight: 600; }
     .down { color: #1a7f37; font-weight: 700; }
     .up { color: #b42318; font-weight: 700; }
     .muted { color: #6b7280; }
@@ -44,31 +45,17 @@
     remove();
   }
 
-  function changeLine(summary) {
-    const change = RentgenLookup.priceChange(summary);
-    if (!change) return summary.p0 ? `<div class="row">Cena bez zmian od ${escapeHtml(summary.fs || "pierwszej obserwacji")}</div>` : "";
-    const cls = change.abs < 0 ? "down" : "up";
-    const sign = change.abs < 0 ? "−" : "+";
-    return `<div class="row">Cena: <span class="${cls}">${sign}${PCT.format(Math.abs(change.pct))}%</span>
-      <span class="muted">(${money(summary.p0)} → ${money(summary.p)})</span></div>`;
-  }
-
   function foundBody(entry, count) {
     const s = entry.s || {};
     const rows = [];
-    if (s.fs) rows.push(`<div class="row">Na rynku od <b>${escapeHtml(s.fs)}</b></div>`);
-    rows.push(changeLine(s));
-    if (s.pc) rows.push(`<div class="row">Zmiany ceny: ${escapeHtml(String(s.pc))}</div>`);
-    if (s.rl) rows.push(`<div class="row">Wystawiane ponownie: ${escapeHtml(String(s.rl))}×</div>`);
-    if (entry.a) rows.push(`<div class="row"><b>${s.sd ? "Sprzedane wg RCN" : "Wcześniej wycofane"}</b> ${escapeHtml(s.dl || "")}</div>`);
+    const lead = RentgenLookup.headline(entry);
+    if (lead) rows.push(`<div class="lead">${escapeHtml(lead)}</div>`);
+    const leverage = RentgenLookup.leverage(entry);
+    if (leverage) rows.push(`<div class="row good">${escapeHtml(leverage)}</div>`);
+    if (s.p0 != null && s.p0 !== s.p)
+      rows.push(`<div class="row muted">Pierwsza zanotowana cena: ${money(s.p0)}${s.p0d ? ` (${escapeHtml(s.p0d)})` : ""}</div>`);
     if (count > 1) rows.push(`<div class="row muted">Ten link ma ${count} historie w bazie.</div>`);
-    return rows.join("") + `<a href="${escapeHtml(entry.href)}" target="_blank" rel="noopener">Pełna historia →</a>`;
-  }
-
-  function missBody(result) {
-    const regions = ((result.manifest && result.manifest.regions) || []).map((r) => r.label).join(", ");
-    return `<div class="row muted">Nie śledzimy tego ogłoszenia.</div>
-      <div class="row muted">Obsługiwane: ${escapeHtml(regions || "brak opublikowanych regionów")}. Nowe ogłoszenia pojawiają się po najbliższej aktualizacji.</div>`;
+    return rows.join("") + `<a href="${escapeHtml(entry.href)}" target="_blank" rel="noopener">Pełna historia i argumenty →</a>`;
   }
 
   function show(key, body) {
@@ -87,13 +74,12 @@
     if (url === lastUrl) return;
     lastUrl = url;
     const key = RentgenLookup.portalKey(url);
-    if (!key || dismissedKeys().includes(key)) { remove(); return; }
+    if (!key) { remove(); chrome.runtime.sendMessage({ type: "rentgen-clear" }); return; }
     chrome.runtime.sendMessage({ type: "rentgen-lookup", url }, (response) => {
-      if (chrome.runtime.lastError || location.href !== url) return;
+      if (chrome.runtime.lastError || location.href !== url || dismissedKeys().includes(key)) return;
       if (!response || !response.ok) { remove(); return; }
       const result = response.result;
       if (result.status === "found") show(key, foundBody(result.matches[0], result.matches.length));
-      else if (result.status === "missing") show(key, missBody(result));
       else remove();
     });
   }

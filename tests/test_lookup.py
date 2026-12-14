@@ -74,6 +74,7 @@ def test_build_maps_every_observed_portal_url_to_its_card(tmp_path):
     assert current["c"] == OTODOM and "a" in archived and archived["s"]["dl"] == "2026-08-01"
     summary = current["s"]
     assert (summary["p0"], summary["p"], summary["pmax"], summary["pc"], summary["rl"]) == (400000, 380000, 400000, 1, 1)
+    assert summary["p0d"] == "2026-10-01"
     assert summary["src"] == ["otodom", "gratka"] and summary["fs"] == "2026-10-01"
     [gone] = _entries(site, "nol:26939691")
     assert gone["s"]["sd"] is True and gone["s"]["p0"] == 950000 and gone["s"]["p"] == 900000
@@ -108,4 +109,10 @@ def test_browser_client_agrees_with_builder(tmp_path):
     env = {**os.environ, "LOOKUP_SITE": str(site)}
     result = subprocess.run(["node", "--test", str(ROOT / "tests/lookup.cjs")],
                             capture_output=True, text=True, env=env)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_negotiation_contract():
+    result = subprocess.run(["node", "--test", str(ROOT / "tests/negotiation.cjs")],
+                            capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr

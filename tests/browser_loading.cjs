@@ -22,6 +22,7 @@ function fixture(fetch) {
     PLN: new Intl.NumberFormat('pl-PL'), emptyMessage: () => 'empty',
     appendChunk() {}, watchSentinel() {}, syncLocalityLabel() {}, renderChips() {}, updateSegCounts() {}, syncKWButton() {},
     offersRows: l => JSON.stringify(l.offers), tlBody: l => JSON.stringify(l.timeline),
+    negoBody: l => `nego:${JSON.stringify(l.offers)}`,
   });
   vm.runInContext('let view = [], rendered = 0, moreObserver = null;\n' + loaders + rendering, context);
   return { context, elements };
@@ -156,12 +157,12 @@ test('card detail error UI retries successfully without reloading the page', asy
     if (++calls === 1) throw Error('offline');
     return ok({ a: { offers: [{ price: 350000 }], timeline: [{ kind: 'listed' }], street: 'Polna' } });
   });
-  const button = {}, offers = {}, timeline = {}, street = { value: '' };
+  const button = {}, offers = {}, timeline = {}, nego = {}, street = { value: '' };
   c.document = { createElement: () => ({ setAttribute() {}, querySelector: () => button,
     remove() { status = null; } }) };
   const card = { dataset: { href: 'a' }, appendChild: el => { status = el; },
     querySelector: selector => selector === '.detail-load-status' ? status : street,
-    querySelectorAll: selector => selector.includes('offers') ? [offers] : [timeline] };
+    querySelectorAll: selector => selector.includes('nego') ? [nego] : selector.includes('offers') ? [offers] : [timeline] };
   c.state.byUrl = new Map([['a', { url: 'a' }]]);
   await c.fillCardDetails(card);
   assert.match(status.innerHTML, /Spróbuj ponownie/);
@@ -171,5 +172,6 @@ test('card detail error UI retries successfully without reloading the page', asy
   assert.equal(c.state.byUrl.get('a')._full, true);
   assert.match(offers.innerHTML, /350000/);
   assert.match(timeline.innerHTML, /listed/);
+  assert.match(nego.innerHTML, /^nego:.*350000/);
   assert.equal(street.value, 'Polna');
 });

@@ -4,10 +4,16 @@ Someone who has already found an ad on Otodom, OLX, Gratka, Morizon or
 nieruchomosci-online can see that ad's history without searching the regional grid.
 There are four ways in, and all of them read the same public index:
 
-1. **`sprawdz.html`.** Paste a link and get the listing's status, first-seen
-   date, first, current and highest price, the number of price changes and relistings,
-   and the portals. A button opens the full card. Links like
-   `sprawdz.html?u=<ad URL>` can be shared.
+1. **`sprawdz.html`.** Paste a link. The result opens with one plain sentence
+   (`RentgenLookup.headline`), e.g. "Na rynku od 263 dni · cena obniżona 1 raz,
+   łącznie o 5,7% (39 000 zł) · wystawione ponownie 1 raz." (on the market for 263
+   days, price cut once by 5.7% in total, relisted once). Optionally a hint about
+   room to negotiate follows (`leverage`). Then come the current price, the
+   *first recorded* price with its date, the change since then, the highest recorded
+   price if different, "on the market since", the status and the portals. A note
+   says that prices are recorded from the first observation and earlier changes
+   are unknown. A button opens the full card. Links like `sprawdz.html?u=<ad URL>`
+   can be shared.
 2. **Android share target.** `manifest.webmanifest` declares a GET `share_target`
    at `sprawdz.html` (`title`, `text`, `url`). After "Add to home screen" or
    "Install app" in Chrome, **Share → Rentgen** from a portal app or browser opens the
@@ -16,8 +22,9 @@ There are four ways in, and all of them read the same public index:
    users paste the link instead.
 3. **Bookmarklet** on `sprawdz.html`: opens `sprawdz.html?u=<current tab URL>` in a
    new tab.
-4. **Browser extension** in [`extension/`](../extension/README.md): shows a small
-   panel on the ad page itself.
+4. **Browser extension** in [`extension/`](../extension/README.md): on a tracked ad,
+   a small panel with the same headline. On an untracked ad, only a grey "–" badge
+   on the toolbar icon, with no panel.
 
 ## Deep links into a region
 
@@ -68,7 +75,8 @@ shards, doubled until a shard is about 120 KB. Each match has:
 - `c`: the card URL, for a current card, or `a`: the `detail_key`, for an archived
   history.
 - `s`: a summary with `ti` title, `ty` type, `lc` locality, `ar` area, `rm` rooms,
-  `fs` first seen, `p` current or last price, `p0` first observed price, `pmax`
+  `fs` first seen, `p` current or last price, `p0` first observed price, `p0d` its
+  date, `pmax`
   highest price, `pc` price changes, `rl` relistings, `dl` delisting date, `sd`
   sold according to RCN, and `src` sources.
 

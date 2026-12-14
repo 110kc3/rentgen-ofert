@@ -1,11 +1,13 @@
 # Rentgen ofert — browser extension
 
-On an ad page from Otodom, OLX, Gratka, Morizon or nieruchomosci-online, a small
-panel shows how long the property has been on the market, the change since its
-first observed price, the number of price changes and relistings, and whether an
-earlier listing was withdrawn or sold. A button opens the full history on the site.
-For ads that aren't tracked, the panel says so and lists the covered regions.
-Search result pages show nothing. Clicking the toolbar icon opens
+On a tracked ad page from Otodom, OLX, Gratka, Morizon or nieruchomosci-online,
+a small panel shows one sentence: time on the market, recorded price cuts and
+relistings. It adds a hint when there is room to negotiate, plus the first recorded
+price and its date, and a button to the full history and negotiation arguments.
+The toolbar icon shows a green ✓ on tracked ads and a grey – on ads that aren't
+tracked (another region, or not collected). Those ads get no panel, so browsing
+outside the covered regions stays quiet. Search result pages show nothing.
+Clicking the toolbar icon opens
 [`sprawdz.html`](https://110kc3.github.io/rentgen-ofert/sprawdz.html) for the
 current tab.
 
@@ -55,5 +57,8 @@ above.
 
 ## Changelog
 
+- **0.2.0 (2026-12-14)**: panel only on tracked ads, a toolbar badge (✓ / –)
+  instead of the "not tracked" panel, a one-sentence headline, and the first
+  recorded price with its date.
 - **0.1.0 (2026-12-13)**: first version, with the ad panel, the "not tracked"
   panel, the toolbar lookup and in-page navigation support.

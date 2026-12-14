@@ -1,13 +1,75 @@
 # Current queue — rentgen-ofert
 
-Updated 2026-12-13. This file owns accepted work and the next-session handoff.
+Updated 2026-12-14. This file owns accepted work and the next-session handoff.
 [Development history](docs/HISTORY.md) preserves the former diary and unselected
 ideas. [POLAND_ROLLOUT.md](POLAND_ROLLOUT.md) owns expansion and capacity gates;
 its historical task lists do not authorize additional work.
 
-## Current — 2026-12-13
+## Current — 2026-12-14
 
-Last completed slice: the owner selected all four proposals for looking up an ad
+Last completed slice: the owner selected items 1–4 of the December 13 pre-launch
+review and moved the rest to the queue below. The full offline suite passes locally.
+
+- [x] **1 — Negotiation redesign.** `site/negotiation.js` gives a verdict, buyer
+  arguments as usable sentences (strongest first), an indicative first offer with
+  "how we calculated it", a collapsed list of what favours the seller, warnings
+  and **Kopiuj argumenty**. New levers: a cheaper offer of the same property on
+  another portal, time on market compared with the typical time to sale, the
+  property's own last notarial sale, and developer advice for the primary market.
+  Implausible "cuts" (30% or more) are flagged as likely data errors. Rules and
+  thresholds: [docs/NEGOTIATION.md](docs/NEGOTIATION.md).
+- [x] **2 — Plain-language lookup result.** It opens with one sentence
+  (`RentgenLookup.headline`) and a room-to-negotiate hint (`leverage`). Rows
+  showing zero changes are gone.
+- [x] **3 — History label.** The result shows the "first recorded price" with its
+  date (new `p0d` in the index), plus a note that earlier changes are unknown and
+  what "on the market since" means. The card's price trail reads "zanotowane
+  ceny" (recorded prices).
+- [x] **4 — Quieter extension (0.2.0).** The panel appears only on tracked ads.
+  The toolbar badge shows ✓ for tracked and – for untracked ads, with no panel.
+
+Checked in Chromium on Opolskie data (lookup, deep link, negotiation on four
+cards, the unpacked extension with its badge). Verification pending: the deploy
+of this push.
+
+### Accepted next work (owner-selected December 14)
+
+- [ ] **5 — Chrome Web Store submission (owner action).** Developer account (one-off
+  fee), the 0.2.0 zip from `python -m scripts.package_extension`, real screenshots,
+  `extension/PRIVACY.md` and the permission reasons. Done when: the listing is live
+  and the extension README links to it instead of developer-mode install.
+- [ ] **6 — Basic usage counting.** Count lookups (hit or miss) and extension
+  panel views without cookies or ad URLs, e.g. GoatCounter events. Update both
+  privacy statements first. Provider choice is an owner decision. Done when:
+  weekly lookups and hit rate are visible, with a dated validation gate
+  recorded here.
+- [ ] **7 — Otodom flat coverage.** Try `RENTGEN_OTODOM_BANDS=1` locally to see
+  whether price bands recover the ~5,200 ads lost to repeated pages. Done
+  when: Otodom flat coverage is at least 95% of the stated total within the run
+  budget, so fewer in-region links miss.
+- [ ] **8 — Android share-target check (owner, real device).** Install the site
+  from Chrome, then Share → Rentgen from the Otodom app. Done when: the result opens.
+  Record the Android/Chrome version.
+
+### Owner actions / blocked
+
+- Storage & expansion provider selection: S3/R2 object storage infrastructure
+  selection remains unselected by owner; planning-only phase complete.
+- Two-region stability clock: both regions have published on schedule without
+  override since November 27; starting the 7-day clock that gates a new region
+  is an owner decision.
+
+### Unselected proposals (not accepted work)
+
+- Śląskie run time grew from 84–91 min (October) to about 2 h 10 min; the
+  Otodom cap lift explains only about 8 minutes of it.
+- November 14 triage items 6 (B2/B3 history and delisting date; B3 changes
+  behaviour that existing tests encode) and 9 (demo dataset, diagram, case
+  study, features).
+
+## Completed — 2026-12-13 portal-link lookup
+
+Completed slice: the owner selected all four proposals for looking up an ad
 someone has already found on a portal ("do 1 2 3 4"). All four are implemented;
 the full offline suite passes locally (`.venv/bin/pytest -q`). Format, limits and
 verification: [docs/LOOKUP.md](docs/LOOKUP.md).
@@ -30,8 +92,10 @@ verification: [docs/LOOKUP.md](docs/LOOKUP.md).
   It was checked unpacked in Chromium against a local index (found, missing,
   results page, in-page navigation).
 
-Verification pending: the first `Deploy site` run with `build_lookup`, a production
-lookup, and the share target on a real Android device.
+Verified December 14: deploy
+[49168608188](https://github.com/110kc3/rentgen-ofert/actions/runs/49168608188)
+succeeded, and production `lookup/manifest.json` serves 158,999 ad IDs (1,024
+shards) for Śląskie, Opolskie and Małopolskie.
 
 Earlier on December 13 the owner selected verifying the December 1 commit and
 investigating the nieruchomosci-online archive rate limiting. Neither needed
@@ -69,33 +133,6 @@ a code change.
   of 18,112 stated (71.3%): pages yield about 50 new ads of 72, so the unbanded
   pagination repeats ads. Not acted on; see the proposals below.
 
-### Accepted next work
-
-None.
-
-### Owner actions / blocked
-
-- Extension store submission (Chrome Web Store developer account, listing and
-  screenshots) is an owner decision; `extension/PRIVACY.md` and the permission
-  reasons in `extension/README.md` are ready for it.
-
-- Storage & expansion provider selection: S3/R2 object storage infrastructure
-  selection remains unselected by owner; planning-only phase complete.
-- Two-region stability clock: both regions have published on schedule without
-  override since November 27; starting the 7-day clock that gates a new region
-  is an owner decision.
-
-### Unselected proposals (not accepted work)
-
-- Otodom flat coverage: try the existing banded Otodom search
-  (`RENTGEN_OTODOM_BANDS=1`) locally to see whether price bands recover the
-  ~5,200 repeated-away ads; acceptance would be Otodom flat at least 95% of the
-  stated total within the run budget.
-- Śląskie run time grew from 84–91 min (October) to about 2 h 10 min; the
-  Otodom cap lift explains only about 8 minutes of it.
-- November 14 triage items 6 (B2/B3 history and delisting date; B3 changes
-  behaviour that existing tests encode) and 9 (demo dataset, diagram, case
-  study, features).
 
 ## Completed — 2026-12-01 health-check items 3–6
 

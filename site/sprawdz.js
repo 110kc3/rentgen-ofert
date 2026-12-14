@@ -35,21 +35,25 @@
     const s = entry.s || {};
     const facts = [TYPE[s.ty], s.ar != null ? `${PLN.format(s.ar)} m²` : null,
       s.rm != null ? `${s.rm} pok.` : null, s.lc].filter(Boolean).join(" · ");
+    const firstPrice = s.p0 != null ? `${money(s.p0)}${s.p0d ? ` <span class="lookup-note">(${escapeHtml(s.p0d)})</span>` : ""}` : "—";
     const rows = [
-      ["Status", statusLine(entry)],
-      ["Na rynku od", escapeHtml(s.fs || "—")],
       [entry.a ? "Ostatnia cena" : "Cena teraz", money(s.p)],
-      ["Pierwsza cena", money(s.p0)],
-      ["Zmiana od pierwszej ceny", changeLine(s)],
-      ["Najwyższa cena", money(s.pmax)],
-      ["Zmiany ceny", escapeHtml(String(s.pc || 0))],
-      ["Ponowne wystawienia", escapeHtml(String(s.rl || 0))],
+      ["Pierwsza zanotowana cena", firstPrice],
+      ["Zmiana od tamtej pory", changeLine(s)],
+      ...(s.pmax != null && s.pmax !== s.p && s.pmax !== s.p0 ? [["Najwyższa zanotowana", money(s.pmax)]] : []),
+      ["Na rynku od", escapeHtml(s.fs || "—")],
+      ["Status", statusLine(entry)],
       ["Portale", escapeHtml((s.src || []).map((id) => SOURCE[id] || id).join(", ") || "—")],
     ];
+    const lead = RentgenLookup.headline(entry);
+    const leverage = RentgenLookup.leverage(entry);
     return `<article class="lookup-card">
       <h2>${escapeHtml(s.ti || facts || "Oferta")}</h2>
       <div class="lookup-where">${escapeHtml(facts)} · ${escapeHtml(regionLabel(manifest, entry.r))}</div>
+      ${lead ? `<p class="lookup-lead">${escapeHtml(lead)}</p>` : ""}
+      ${leverage ? `<p class="lookup-leverage">${escapeHtml(leverage)}</p>` : ""}
       <dl>${rows.map(([name, value]) => `<dt>${escapeHtml(name)}</dt><dd>${value}</dd>`).join("")}</dl>
+      <p class="lookup-note">Ceny notujemy od pierwszej obserwacji${s.p0d ? ` (${escapeHtml(s.p0d)})` : ""} — wcześniejszych zmian nie znamy. „Na rynku od” to data publikacji podana przez portal albo nasza pierwsza obserwacja, jeśli wcześniejsza.</p>
       <a class="lookup-open" href="${escapeHtml(entry.href)}">Pełna historia, zdjęcia i dane RCN →</a>
     </article>`;
   }

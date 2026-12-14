@@ -399,3 +399,19 @@ a.region-card:hover { transform: translateY(-2px); border-color: var(--accent); 
 .bookmarklet { display: inline-block; background: var(--chip); border: 1px dashed var(--accent);
   border-radius: 8px; padding: 6px 12px; color: var(--accent); font-weight: 700; text-decoration: none; cursor: grab; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.nego-verdict { margin: 2px 0 6px; font-size: 12.5px; font-weight: 700; padding: 5px 8px; border-radius: 7px; background: var(--chip); }
+.nego-verdict.strong { color: #1a7f37; }
+.nego-verdict.moderate { color: #9a6700; }
+.nego-verdict.weak { color: var(--muted); }
+.nego-list, .nego-why { margin: 0; padding-left: 18px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
+.nego-range { font-size: 12.5px; margin-top: 4px; }
+.nego-how summary, .nego-seller summary { cursor: pointer; font-size: 11.5px; color: var(--muted); }
+.nego-how p { font-size: 11.5px; color: var(--muted); margin: 4px 0 0; }
+.nego-seller { margin-top: 2px; }
+.nego-note { font-size: 11.5px; color: var(--muted); margin: 2px 0 0; }
+.nego-copy { align-self: flex-start; margin-top: 4px; background: transparent; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 7px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
+.lookup-lead { font-size: 16px; font-weight: 700; margin: 10px 0 4px; line-height: 1.4; }
+.lookup-leverage { color: #1a7f37; font-weight: 600; margin: 0 0 4px; }
+.lookup-note { color: var(--muted); font-size: 12px; }
+p.lookup-note { margin: 0 0 12px; line-height: 1.45; }

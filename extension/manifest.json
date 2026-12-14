@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Rentgen ofert — historia ogłoszenia",
   "short_name": "Rentgen",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pokazuje na stronie ogłoszenia z Otodom, OLX, Gratki, Morizon i nieruchomosci-online historię ceny i ponowne wystawienia.",
   "author": "110kc3",
   "homepage_url": "https://110kc3.github.io/rentgen-ofert/sprawdz.html",
