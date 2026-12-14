@@ -70,10 +70,28 @@ of this push.
   Firefox for Android and the panel shows on a tracked Otodom ad on a real phone.
   Then link the listing from `sprawdz.html` and the extension README.
 
+- [x] **11 — R2 storage rehearsal (owner-selected December 14).** The owner chose
+  the Cloudflare R2 free tier, created `rendgen-bucket` with CORS and an r2.dev
+  read URL, and the keys are repository secrets. `scripts/remote_storage.py`
+  publishes, verifies every public byte and switches the pointer only if it has
+  not moved. It rolls back and keeps two versions per region. Free-tier guard: at
+  most 8 GB stored and 500,000 Class A operations a month, with a usage ledger in
+  the bucket. The live Śląskie rehearsal passed: first publish, interrupted
+  upload, invalid candidate, stale-pointer refusal, rollback and roll forward.
+  Results: [docs/STORAGE.md](docs/STORAGE.md#cloudflare-r2-rehearsal--december-14-2026).
+- [ ] **12 — Serve regions from R2 (storage plan step 4; not yet selected).**
+  Upload from the update workflow, then make readers use the bucket.
+  Prerequisites:
+  - a monthly visitor-read check (Cloudflare analytics) that falls back to
+    Pages above 50% of the free Class B quota;
+  - a "data updated, reload" message when a tab's version has been pruned;
+  - preferably a custom domain instead of r2.dev.
+
+  Done when Śląskie is served from R2 with Pages as the fallback. This removes
+  the 1 GB Pages ceiling that limits more cities.
+
 ### Owner actions / blocked
 
-- Storage & expansion provider selection: S3/R2 object storage infrastructure
-  selection remains unselected by owner; planning-only phase complete.
 - Two-region stability clock: both regions have published on schedule without
   override since November 27; starting the 7-day clock that gates a new region
   is an owner decision.

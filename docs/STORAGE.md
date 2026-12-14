@@ -299,3 +299,93 @@ rollback after a newer publication.
 The next implementation choice, after cohort acceptance, is step 2's dated
 service/retention proposal. This plan does not create a second task queue;
 [TODO.md](../TODO.md) remains the accepted-work entrypoint.
+
+## Cloudflare R2 rehearsal — December 14, 2026
+
+The owner selected Cloudflare R2 on its **free tier** and created the bucket.
+This completes step 2 (service and retention) and rehearses step 3 for Śląskie.
+Live readers are unchanged: every region is still served from Pages, and no
+workflow uploads to R2 yet.
+
+### Setup
+
+| Item | Value |
+|---|---|
+| Bucket | `rendgen-bucket` (EU jurisdiction) |
+| Public read base | `https://pub-4361cd82bd964aadbec17072e23a8706.r2.dev` (r2.dev, rate-limited, uncached; for rehearsal) |
+| CORS | `GET`/`HEAD` from `https://110kc3.github.io` |
+| Repository secrets | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (token limited to this bucket, object read/write) |
+
+`scripts/remote_storage.py` reads these from the environment, plus
+`RENTGEN_STORAGE_PUBLIC_URL`. It signs S3 requests itself (SigV4, standard library
+only; the AWS documentation example is a test vector) and never logs credentials.
+
+```bash
+python -m scripts.remote_storage usage
+python -m scripts.remote_storage status slaskie
+python -m scripts.remote_storage publish slaskie /frozen/site/data/slaskie
+python -m scripts.remote_storage activate slaskie <version> --expect <current version|none>
+```
+
+Object layout matches the local prototype: `<region>/versions/<version>/…` (immutable,
+`Cache-Control: public, max-age=31536000, immutable`) and `<region>/current.json`
+(`no-store`). `publish` does the following, in order:
+
+1. seals the frozen tree with the local publisher and runs the full validator;
+2. checks the free-tier budget;
+3. uploads every object, with `release.json` last;
+4. downloads every object through the public URL, with the site's `Origin`, and
+   compares its length and SHA-256 with the inventory;
+5. switches the pointer with a conditional write (`If-Match` the ETag it read,
+   or `If-None-Match: *` for the first one), then reads it back publicly;
+6. deletes the region's other versions.
+
+### Free-tier guard
+
+The [R2 free tier](https://developers.cloudflare.com/r2/pricing/) gives, per month:
+- 10 GB-month of Standard storage;
+- 1 million Class A operations (writes and lists);
+- 10 million Class B operations (reads);
+- free egress and free deletes.
+
+Checked December 14, 2026. The owner requires that usage always stays inside it.
+
+| Resource | Rule enforced by the publisher |
+|---|---|
+| Storage | Each region keeps only its **current and previous** version; the rest, including abandoned partial uploads, are deleted after each switch. An upload is refused if the bucket plus the new version would exceed **8 GB** (80%). |
+| Class A | A ledger `_budget/<YYYY-MM>.json` counts the publisher's writes and lists, even for failed runs. An upload is refused if the month would pass **500,000** (50%, leaving headroom for runs killed before recording). |
+| Class B (own) | The same ledger counts the publisher's reads, including every public verification download. |
+| Class B (visitors) | **Not enforced yet.** Browser reads are not under the publisher's control. Step 4 must not route visitors to R2 until a monthly read check exists (Cloudflare analytics) with an automatic fallback to Pages above 50%. A Cloudflare-cached custom domain would also make most visitor reads free. |
+
+Expected load, using the measured Śląskie version (135 objects, 122 MB):
+- Śląskie twice daily uses about 140 Class A operations per publication, or
+  about 8,500 a month.
+- Sixteen regions at that size, each kept at two versions, would hold about
+  3.9 GB.
+- Both are well inside the caps.
+
+Retention is now bounded. A tab opened on a version keeps working through one
+newer publication. After a second one, its lazy archive requests fail. Step 4 must
+show a "data updated, reload" message on those failures. It must never silently
+fall back to another snapshot.
+
+### Results
+
+All steps ran from the Pi against the real bucket. The frozen Śląskie versions
+came from data-branch commits `f1d6d3b` (01:33 UTC) and `76e8c4f` (17:33 UTC).
+
+| Check | Result |
+|---|---|
+| First publication (`bae77eca…`) | 135 objects, 121,972,807 bytes, all verified publicly with CORS; 2 min 8 s |
+| Interrupted upload after 7 objects | Refused; the pointer still named `bae77eca…`; the partial version was not referenced |
+| Candidate missing `d/00.json` | Refused by validation before any upload |
+| Second publication (`a3c99da0…`) | Completed the partial upload, verified it, switched from `bae77eca…` |
+| Activation with a stale `--expect` | Refused; the pointer was unchanged |
+| Rollback to `bae77eca…`, then forward to `a3c99da0…` | Both verified all 135 public objects first; the public pointer showed `Access-Control-Allow-Origin: https://110kc3.github.io` and `Cache-Control: no-store` |
+| Final bucket | 272 objects, 243,744,587 bytes; month ledger 294 Class A |
+
+Steps 4 and 5 remain:
+- **Step 4:** upload from the workflow, then make the site read from R2. This
+  needs the visitor read check above and a production read address (a custom
+  domain is preferred over r2.dev).
+- **Step 5:** choose and enable more regions.

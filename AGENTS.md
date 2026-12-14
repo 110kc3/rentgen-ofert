@@ -18,6 +18,9 @@ Read [TODO.md](TODO.md) and [README.md](README.md) before changing implementatio
 - Build / static site: `python3 -m site.build` (or project-specific pipeline).
 - Link lookup index: `python -m scripts.build_lookup`; extension package:
   `python -m scripts.package_extension` (`extension/lookup.js` must equal `site/lookup.js`).
+- R2 storage: `python -m scripts.remote_storage usage|status|publish|activate` with the
+  `R2_*` and `RENTGEN_STORAGE_PUBLIC_URL` environment; it enforces the free-tier caps
+  in `docs/STORAGE.md`. Never commit the credentials.
 
 ## Workflow
 
