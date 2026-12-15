@@ -43,7 +43,7 @@ of this push.
   privacy statements first. Provider choice is an owner decision. Done when:
   weekly lookups and hit rate are visible, with a dated validation gate
   recorded here.
-- [ ] **7 — Otodom flat coverage.** Try `RENTGEN_OTODOM_BANDS=1` locally to see
+- [x] **7 — Otodom flat coverage (closed: refused).** Try `RENTGEN_OTODOM_BANDS=1` locally to see
   whether price bands recover the ~5,200 ads lost to repeated pages. Done
   when: Otodom flat coverage is at least 95% of the stated total within the run
   budget, so fewer in-region links miss.
@@ -54,6 +54,11 @@ of this push.
   queued behind the Śląskie scrape). The production log shows the loss is the deep
   tail (pages 201–252 yield 10–28 new of 72, against about 60 before page 150), which bands
   avoid. Decision rule and results: [docs/OTODOM_BANDS.md](docs/OTODOM_BANDS.md).
+  **Probe result (December 15): refused, so bands stay off.** The ten price bands
+  partition the 18,086 stated flats exactly. Walking the 400–500k band was refused
+  with HTTP 405 at page 29, matching August's refusals of filtered deep paging.
+  Coverage stays at about 70% of stated Otodom flats. A narrower-band probe (each
+  band under about 28 pages) is the only untested variant; it is not accepted work.
 - [ ] **8 — Android share-target check (owner, real device).** Install the site
   from Chrome, then Share → Rentgen from the Otodom app. Done when: the result opens.
   Record the Android/Chrome version.

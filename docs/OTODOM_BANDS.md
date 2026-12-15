@@ -51,8 +51,24 @@ Otodom still refuses band searches (HTTP 405 in August).
 ### Probe run
 
 [49329733442](https://github.com/110kc3/rentgen-ofert/actions/runs/49329733442),
-dispatched December 14 16:03 UTC, queued behind the running Śląskie scrape.
-Results pending.
+dispatched December 14 16:03 UTC. It started at 17:34 UTC and succeeded. The
+artifact is `otodom-bands-49329733442`.
+
+| Measure | Result |
+|---|---|
+| Unbanded Śląskie flats stated | 18,086 (252 pages) |
+| Sum of the ten seed bands' stated totals | **18,086**: the bands partition the search exactly |
+| Largest bands | 500–650k: 4,036 (57 pages); 400–500k: 3,641 (51 pages); 300–400k: 3,287 (46 pages) |
+| Band walk (400–500k, 2 s between requests) | **Refused with HTTP 405 at page 29**, after about 40 requests in the session |
+
+**Decision (December 15):** refused, so bands stay off (`RENTGEN_OTODOM_BANDS`
+unset). The refusal hit a price-filtered query at depth, while the same day's
+production run walked 252 unfiltered pages without a 405. This matches the August
+pattern: Otodom refuses deep paging of filtered searches, not the seed pages.
+
+Not tested: narrower bands that each stay under about 28 pages (about 2,000 ads),
+or whether the 405 depends on depth or on the session's request count. Testing
+that is a new probe. It is not accepted work.
 
 ## Decision rule
 
