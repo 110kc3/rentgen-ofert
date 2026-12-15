@@ -102,6 +102,11 @@ of this push.
   only. Then set the secrets `R2_PHOTOS_BUCKET`, `R2_PHOTOS_ACCESS_KEY_ID` and
   `R2_PHOTOS_SECRET_ACCESS_KEY`. Done when a scheduled run's log shows "archived" > 0,
   and `photo_archive usage` reports Śląskie bytes.
+  **December 15:** the owner created `rendgen-storage` and extended the existing token
+  to it, and the three secrets are set. A live test from the Pi archived 20 Śląskie
+  covers in 6 s (71,586 bytes, about 3.6 KB each) and fetched one back with its hash
+  verified. An unauthenticated S3 read is refused (HTTP 400). Remaining: the first
+  scheduled run in CI.
 
 ### Owner actions / blocked
 
