@@ -108,11 +108,22 @@ of this push.
   verified. An unauthenticated S3 read is refused (HTTP 400). Remaining: the first
   scheduled run in CI.
 
+- [x] **15 — More voivodeships (owner request December 15).** Małopolskie
+  (Kraków) and Dolnośląskie (Wrocław) are enabled on the 72-hour rotation. The
+  hourly tick picks a never-published region first, otherwise the most overdue,
+  and records a per-region attempt cooldown. The link lookup no longer indexes
+  disabled regions' leftover data (it had served Małopolskie's August data).
+  Freshness reports "awaiting first publication" for a region without a data branch.
+  Verification pending, all in CI:
+  - Dolnośląskie's cold run and first publication;
+  - Małopolskie's refresh;
+  - both regions appearing on the site and in the lookup.
+
+  Next cohort (eight regions): after seven healthy days of these four, and with
+  item 12 done.
+
 ### Owner actions / blocked
 
-- Two-region stability clock: both regions have published on schedule without
-  override since November 27; starting the 7-day clock that gates a new region
-  is an owner decision.
 
 ### Unselected proposals (not accepted work)
 

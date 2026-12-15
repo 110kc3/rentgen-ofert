@@ -30,10 +30,10 @@ def test_production_catalog_has_all_official_regions_and_one_default():
     assert actual == OFFICIAL
     assert document["default"] == "slaskie"
     assert [entry["slug"] for entry in document["regions"]
-            if entry["enabled"]] == ["opolskie", "slaskie"]
-    malopolskie = regions.get_region("malopolskie", document)
-    assert malopolskie["cadence"] == "manual"
-    assert malopolskie["enabled"] is False
+            if entry["enabled"]] == ["dolnoslaskie", "malopolskie", "opolskie", "slaskie"]
+    mazowieckie = regions.get_region("mazowieckie", document)
+    assert mazowieckie["cadence"] == "manual"
+    assert mazowieckie["enabled"] is False
     opolskie = regions.get_region("opolskie", document)
     assert opolskie["cadence"] == "every_72h"
     assert opolskie["enabled"] is True
@@ -99,6 +99,6 @@ def test_workflow_gate_accepts_only_enabled_region(capsys):
     assert "TERYT 24" in capsys.readouterr().out
     assert regions.main(["--region", "opolskie", "--require-enabled"]) == 0
     assert "TERYT 16" in capsys.readouterr().out
-    for slug in ("malopolskie", "mazowieckie"):
+    for slug in ("lodzkie", "mazowieckie"):
         with pytest.raises(SystemExit):
             regions.main(["--region", slug, "--require-enabled"])

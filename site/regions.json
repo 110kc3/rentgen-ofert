@@ -8,8 +8,8 @@
       "adjective": "dolnośląskie",
       "locative": "dolnośląskim",
       "teryt": "02",
-      "enabled": false,
-      "cadence": "manual",
+      "enabled": true,
+      "cadence": "every_72h",
       "portals": {
         "otodom": "dolnoslaskie",
         "olx": "dolnoslaskie",
@@ -83,8 +83,8 @@
       "adjective": "małopolskie",
       "locative": "małopolskim",
       "teryt": "12",
-      "enabled": false,
-      "cadence": "manual",
+      "enabled": true,
+      "cadence": "every_72h",
       "portals": {
         "otodom": "malopolskie",
         "olx": "malopolskie",

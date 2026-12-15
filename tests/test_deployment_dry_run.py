@@ -14,7 +14,7 @@ def inputs(tmp_path):
         path.mkdir(parents=True)
         fixture(path)
         (path / "rcnstats.json").write_text("{}")
-    disabled = data / "malopolskie"
+    disabled = data / "mazowieckie"
     disabled.mkdir()
     (disabled / "meta.json").write_text("not publishable")
     store = tmp_path / "store"
@@ -33,14 +33,14 @@ def test_mixed_artifact_omits_external_payload_and_uses_verified_metadata(inputs
     assert result["dry_run"] and result["regions"]["slaskie"]["backend"] == "external"
     assert result["regions"]["opolskie"]["backend"] == "pages"
     assert not (output / "site/data/slaskie").exists()
-    assert not (output / "site/data/malopolskie").exists()
+    assert not (output / "site/data/mazowieckie").exists()
     assert (output / "site/data/opolskie/index.json").is_file()
     assert not list(output.rglob("history.json*"))
     catalog = _catalog(output)
     assert catalog["slaskie"]["data"]["count"] == 2
     assert catalog["slaskie"]["storage"] == mapping["slaskie"] | {"version": version}
     assert "storage" not in catalog["opolskie"]
-    assert not catalog["malopolskie"]["published"]
+    assert not catalog["mazowieckie"]["published"]
     url = f"https://objects.example/slaskie/versions/{version}"
     for page in ["region/slaskie/index.html", "region/slaskie/stats/index.html", "llms.txt"]:
         rendered = (output / "site" / page).read_text()
@@ -112,7 +112,7 @@ def test_local_only_artifact_still_validates_and_keeps_both_regions(inputs, tmp_
     assert not (output / "site/data/slaskie/history.json.gz").exists()
 
 @pytest.mark.parametrize("mapping", [
-    {"malopolskie": {"pointer_url": "https://objects.example/current.json"}},
+    {"mazowieckie": {"pointer_url": "https://objects.example/current.json"}},
     {"not-a-region": {}},
     {"slaskie": {"pointer_url": "http://remote.example/current.json"}},
     {"slaskie": {"pointer_url": "https://objects.example/current.json?secret=x"}},

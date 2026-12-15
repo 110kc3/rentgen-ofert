@@ -6,6 +6,29 @@ The [development history](docs/HISTORY.md) preserves the former queue diary.
 
 ## Current status
 
+**December 15, 2026 — owner-selected cohort of four.** The owner enabled
+Małopolskie and Dolnośląskie on the 72-hour cadence, next to Śląskie (twice
+daily) and Opolskie (72 hours). This follows the 1 → 2 → 4 cohort order:
+- **Cohort gate:** the two-region cohort had published on schedule since
+  November 27.
+- **Data ceiling before region four (P4):** the R2 publisher and rehearsal exist
+  (TODO item 11). The projected four-region Pages payload is about 330 MiB of the
+  1 GB published-site limit (Śląskie 118, Małopolskie 96, Dolnośląskie estimated
+  near 100, Opolskie 12).
+
+The hourly tick in `scripts/schedule_region.py` now rotates through every enabled
+72-hour region:
+- a never-published region (no data branch) goes first, otherwise the most overdue;
+- each attempt, including a failed one, starts a 72-hour cooldown for that region;
+- scrapes remain serial under the global `rentgen-scrape` lock.
+
+Dolnośląskie's cold run is unmeasured. Małopolskie restarts from its August 29
+pilot data. The next doubling (to eight) still needs seven healthy days for this
+cohort and the R2 split of detail shards (TODO item 12).
+
+The earlier October status follows.
+
+
 **Keep the current two-region cohort until RCN health and the seven-day gate
 are verified.** The measured P4 index/archive slice is production-accepted and
 the selected local storage/rollback prototype is verified; no additional region,

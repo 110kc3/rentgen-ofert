@@ -1,8 +1,9 @@
 """Choose one scrape under the global workflow lock; no portal requests.
 
-The hourly Opolskie tick checks the last successful data-branch publication.
-It never bootstraps a missing pilot or treats unavailable metadata as overdue.
-Manual dispatches deliberately bypass the cadence, but not region validation.
+The hourly rotation tick picks the most overdue region on the 72-hour cadence,
+using each region's last successful data-branch publication. A region whose data
+branch has no publication yet is due first. Unreadable or malformed metadata
+fails closed. Manual dispatches bypass the cadence, but not region validation.
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import os
 import pathlib
 import re
 import sys
+import urllib.error
 import urllib.request
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent
@@ -21,7 +23,8 @@ if str(ROOT_DIR) not in sys.path:
 from scraper.regions import catalog, get_region, RegionCatalogError
 
 SLASKIE_CRON = "0 6,18 * * *"
-OPOLSKIE_CRON = "17 * * * *"
+ROTATION_CRON = "17 * * * *"
+ROTATION_CADENCE = "every_72h"
 INTERVAL = dt.timedelta(hours=72)
 
 def read_api(repository, path, accept="application/vnd.github+json"):
@@ -38,8 +41,14 @@ def read_api(repository, path, accept="application/vnd.github+json"):
         return json.load(response)
 
 def read_previous(repository, region):
-    return read_api(repository, f"contents/site/data/{region}/meta.json?ref=data-{region}",
-                    "application/vnd.github.raw+json")
+    """Publication metadata, or None when the region has never been published."""
+    try:
+        return read_api(repository, f"contents/site/data/{region}/meta.json?ref=data-{region}",
+                        "application/vnd.github.raw+json")
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        raise
 
 def timestamp(value, now):
     if not isinstance(value, str):
@@ -58,31 +67,56 @@ def read_last_attempt(repository, region):
         raise ValueError("incomplete cadence attempt history")
     return [a["created_at"] for a in artifacts]
 
+def rotation_status(slug, now, previous, attempts):
+    """Return (due, anchor, reason); anchor None means never published."""
+    meta = previous(slug)
+    if meta is None:
+        anchor, due_at = None, now
+    else:
+        if not isinstance(meta, dict) or not isinstance(meta.get("updated"), str):
+            raise ValueError(f"{slug}: previous publication needs an updated timestamp")
+        anchor = timestamp(meta["updated"], now)
+        due_at = anchor + INTERVAL
+    if now < due_at:
+        return False, anchor, f"next eligible refresh: {due_at.isoformat()}"
+    attempted = [timestamp(value, now) for value in attempts(slug)]
+    if attempted:
+        due_at = max(due_at, max(attempted) + INTERVAL)
+    if now < due_at:
+        return False, anchor, f"next eligible refresh: {due_at.isoformat()}"
+    if anchor is None:
+        return True, None, "first publication"
+    return True, anchor, f"72 hours elapsed since publication and last attempt ({anchor.isoformat()})"
+
+
+def rotation_choice(document, now, previous, attempts):
+    entries = [entry for entry in document["regions"]
+               if entry["enabled"] and entry["cadence"] == ROTATION_CADENCE]
+    if not entries:
+        return document["default"], False, "no region on the 72-hour rotation"
+    due, waiting = [], []
+    for entry in sorted(entries, key=lambda item: item["slug"]):
+        ready, anchor, reason = rotation_status(entry["slug"], now, previous, attempts)
+        (due if ready else waiting).append((anchor, entry["slug"], reason))
+    if due:
+        never = [item for item in due if item[0] is None]
+        anchor, slug, reason = never[0] if never else min(due, key=lambda item: item[0])
+        return slug, True, reason
+    _, slug, reason = waiting[0]
+    return slug, False, "; ".join(f"{item[1]} {item[2]}" for item in waiting)
+
+
 def decide(event, schedule, requested, document, now, previous, attempts=lambda _: []):
     """Return (region, run, reason). ``previous`` reads only publication metadata."""
     if event == "schedule":
-        if schedule == SLASKIE_CRON:
-            slug, cadence = "slaskie", "twice_daily"
-        elif schedule == OPOLSKIE_CRON:
-            slug, cadence = "opolskie", "every_72h"
-        else:
+        if schedule == ROTATION_CRON:
+            return rotation_choice(document, now, previous, attempts)
+        if schedule != SLASKIE_CRON:
             raise ValueError(f"unknown schedule: {schedule!r}")
-        entry = get_region(slug, document)
-        if not entry["enabled"] or entry["cadence"] != cadence:
-            return slug, False, "disabled or no longer on this cadence"
-        if cadence == "every_72h":
-            meta = previous(slug)
-            if not isinstance(meta, dict) or not isinstance(meta.get("updated"), str):
-                raise ValueError("previous publication needs an updated timestamp")
-            updated = timestamp(meta["updated"], now)
-            due = updated + INTERVAL
-            if now < due:
-                return slug, False, f"next eligible refresh: {due.isoformat()}"
-            attempted = [timestamp(value, now) for value in attempts(slug)]
-            if attempted and now < max(attempted) + INTERVAL:
-                return slug, False, f"attempt cooldown until {(max(attempted) + INTERVAL).isoformat()}"
-            return slug, True, f"72 hours elapsed since publication and last attempt ({updated.isoformat()})"
-        return slug, True, "twice-daily schedule"
+        entry = get_region("slaskie", document)
+        if not entry["enabled"] or entry["cadence"] != "twice_daily":
+            return "slaskie", False, "disabled or no longer on this cadence"
+        return "slaskie", True, "twice-daily schedule"
     if event not in ("push", "workflow_dispatch"):
         raise ValueError(f"unsupported event: {event!r}")
     slug = (requested or document["default"]) if event == "workflow_dispatch" else document["default"]
@@ -99,9 +133,11 @@ def main():
         lambda region: read_last_attempt(os.environ["GITHUB_REPOSITORY"], region),
     )
     message = f"{slug}: {'refresh' if run else 'skip'} — {reason}"
+    on_rotation = get_region(slug, catalog())["cadence"] == ROTATION_CADENCE
     print(message)
     with pathlib.Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
         output.write(f"run={str(run).lower()}\n")
+        output.write(f"rotation={str(on_rotation).lower()}\n")
     with pathlib.Path(os.environ["GITHUB_ENV"]).open("a") as env:
         env.write(f"REGION={slug}\nDATA_BRANCH=data-{slug}\n")
     with pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:

@@ -19,7 +19,7 @@ name: Update listings
 on:
   schedule:
     - cron: "0 6,18 * * *"   # Śląskie: 06:00 and 18:00 UTC
-    - cron: "17 * * * *"     # Opolskie: cheap hourly eligibility check, 72h after success
+    - cron: "17 * * * *"     # 72-hour rotation: hourly pick of the most overdue region (scripts/schedule_region.py)
   workflow_dispatch:          # lets you run it manually from the Actions tab
     inputs:
       rcn:
@@ -112,15 +112,15 @@ jobs:
       # Record the attempt before any portal work. A failure still gets a 72h
       # cooldown; artifact creation failure prevents scraping. Metadata from a
       # successful data push remains the primary cadence anchor.
-      - name: Prepare Opolskie attempt marker
-        if: steps.schedule.outputs.run == 'true' && env.REGION == 'opolskie'
+      - name: Prepare rotation attempt marker
+        if: steps.schedule.outputs.run == 'true' && steps.schedule.outputs.rotation == 'true'
         run: date -u +%Y-%m-%dT%H:%M:%SZ > "$RUNNER_TEMP/cadence-attempt.txt"
 
-      - name: Record Opolskie attempt
-        if: steps.schedule.outputs.run == 'true' && env.REGION == 'opolskie'
+      - name: Record rotation attempt
+        if: steps.schedule.outputs.run == 'true' && steps.schedule.outputs.rotation == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: cadence-attempt-opolskie
+          name: cadence-attempt-${{ env.REGION }}
           path: ${{ runner.temp }}/cadence-attempt.txt
           retention-days: 7
           if-no-files-found: error

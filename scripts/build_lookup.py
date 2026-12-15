@@ -138,7 +138,7 @@ def collect(site, catalog):
     regions = []
     for region in catalog["regions"]:
         directory = site / "data" / region["slug"]
-        if not (directory / "manifest.json").exists():
+        if region.get("enabled") is False or not (directory / "manifest.json").exists():
             continue
         meta_path = directory / "meta.json"
         meta = read_json(meta_path) if meta_path.exists() else {}

@@ -28,6 +28,8 @@ def monitored_regions(document):
 def publication_problem(entry, now, read_meta):
     try:
         meta = read_meta(entry["slug"])
+        if meta is None:
+            return "awaiting first publication (no data branch yet)"
         updated = timestamp(meta["updated"], now)
     except Exception as exc:
         return f"publication metadata unreadable ({type(exc).__name__}: {exc})"

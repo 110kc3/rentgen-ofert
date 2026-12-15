@@ -16,12 +16,20 @@ UTC = dt.timezone.utc
 NOW = dt.datetime(2026, 9, 9, 12, tzinfo=UTC)
 
 
+def opolskie_only():
+    document = copy.deepcopy(catalog())
+    for entry in document["regions"]:
+        if entry["cadence"] == "every_72h" and entry["slug"] != "opolskie":
+            entry.update({"enabled": False, "cadence": "manual"})
+    return document
+
+
 def decide(age=72, *, document=None, **kwargs):
     previous = kwargs.pop("previous", lambda _: {
         "updated": (NOW - dt.timedelta(hours=age)).isoformat()})
     return schedule.decide(
-        kwargs.pop("event", "schedule"), kwargs.pop("cron", schedule.OPOLSKIE_CRON),
-        kwargs.pop("requested", ""), document or catalog(), NOW, previous, kwargs.pop("attempts", lambda _: []),
+        kwargs.pop("event", "schedule"), kwargs.pop("cron", schedule.ROTATION_CRON),
+        kwargs.pop("requested", ""), document or opolskie_only(), NOW, previous, kwargs.pop("attempts", lambda _: []),
     )
 
 
@@ -34,13 +42,13 @@ def test_due_only_after_72_hours_from_success(age, run):
 
 
 def test_month_boundary_and_non_utc_timestamp():
-    result = schedule.decide("schedule", schedule.OPOLSKIE_CRON, "", catalog(),
+    result = schedule.decide("schedule", schedule.ROTATION_CRON, "", opolskie_only(),
                              dt.datetime(2026, 3, 2, 22, tzinfo=UTC),
                              lambda _: {"updated": "2026-02-28T00:00:00+02:00"})
     assert result[1] is True
 
 
-@pytest.mark.parametrize("value", [None, [], {}, {"updated": 3},
+@pytest.mark.parametrize("value", [[], {}, {"updated": 3},
                                    {"updated": "bad"}, {"updated": "2026-09-01"},
                                    {"updated": "2026-09-10T00:00:00Z"}])
 def test_missing_malformed_or_future_metadata_fails_closed(value):
@@ -61,7 +69,7 @@ def no_read(_):
 
 @pytest.mark.parametrize("change", [{"enabled": False}, {"cadence": "manual"}])
 def test_catalog_can_disable_scheduling_without_portal_or_metadata_work(change):
-    document = copy.deepcopy(catalog())
+    document = opolskie_only()
     next(r for r in document["regions"] if r["slug"] == "opolskie").update(change)
     assert decide(document=document, previous=no_read)[1] is False
 
@@ -92,7 +100,7 @@ def test_queued_check_reloads_success_instead_of_reusing_an_old_decision():
 
 
 def test_cli_exports_only_a_validated_region_and_records_skip(monkeypatch, tmp_path):
-    for key, value in {"GITHUB_EVENT_NAME": "schedule", "SCHEDULE": schedule.OPOLSKIE_CRON,
+    for key, value in {"GITHUB_EVENT_NAME": "schedule", "SCHEDULE": schedule.ROTATION_CRON,
                        "GITHUB_REPOSITORY": "owner/repo", "REQUESTED_REGION": "../bad"}.items():
         monkeypatch.setenv(key, value)
     for key in ("GITHUB_OUTPUT", "GITHUB_ENV", "GITHUB_STEP_SUMMARY"):
@@ -100,8 +108,8 @@ def test_cli_exports_only_a_validated_region_and_records_skip(monkeypatch, tmp_p
     monkeypatch.setattr(schedule, "read_previous", lambda *args: {
         "updated": (dt.datetime.now(UTC) - dt.timedelta(seconds=1)).isoformat()})
     schedule.main()
-    assert (tmp_path / "GITHUB_OUTPUT").read_text() == "run=false\n"
-    assert (tmp_path / "GITHUB_ENV").read_text() == "REGION=opolskie\nDATA_BRANCH=data-opolskie\n"
+    assert (tmp_path / "GITHUB_OUTPUT").read_text() == "run=false\nrotation=true\n"
+    assert (tmp_path / "GITHUB_ENV").read_text() == "REGION=dolnoslaskie\nDATA_BRANCH=data-dolnoslaskie\n"
     assert "skip" in (tmp_path / "GITHUB_STEP_SUMMARY").read_text()
 
 
@@ -153,3 +161,63 @@ def test_schedule_region_cli_imports_cleanly():
     assert "ModuleNotFoundError" not in proc.stderr
     assert "KeyError" in proc.stderr
 
+
+
+def _published(ages):
+    def previous(slug):
+        age = ages[slug]
+        return None if age is None else {"updated": (NOW - dt.timedelta(hours=age)).isoformat()}
+    return previous
+
+
+def test_rotation_includes_every_enabled_72_hour_region():
+    rotation = sorted(r["slug"] for r in catalog()["regions"] if r["enabled"] and r["cadence"] == "every_72h")
+    assert rotation == ["dolnoslaskie", "malopolskie", "opolskie"]
+
+
+def test_never_published_region_goes_first():
+    ages = {"dolnoslaskie": None, "malopolskie": 2000, "opolskie": 100}
+    assert schedule.decide("schedule", schedule.ROTATION_CRON, "", catalog(), NOW, _published(ages))[:2] \
+        == ("dolnoslaskie", True)
+
+
+def test_most_overdue_region_is_chosen_among_published():
+    ages = {"dolnoslaskie": 80, "malopolskie": 2000, "opolskie": 100}
+    slug, run, reason = schedule.decide("schedule", schedule.ROTATION_CRON, "", catalog(), NOW, _published(ages))
+    assert (slug, run) == ("malopolskie", True) and "72 hours elapsed" in reason
+
+
+def test_nothing_due_reports_every_waiting_region():
+    ages = {"dolnoslaskie": 10, "malopolskie": 20, "opolskie": 30}
+    slug, run, reason = schedule.decide("schedule", schedule.ROTATION_CRON, "", catalog(), NOW, _published(ages))
+    assert run is False
+    assert all(name in reason for name in ages)
+
+
+def test_failed_first_publication_waits_72_hours_before_retrying():
+    ages = {"dolnoslaskie": None, "malopolskie": 10, "opolskie": 10}
+    attempts = lambda slug: [(NOW - dt.timedelta(hours=5)).isoformat()] if slug == "dolnoslaskie" else []
+    assert schedule.decide("schedule", schedule.ROTATION_CRON, "", catalog(), NOW, _published(ages),
+                           attempts)[1] is False
+
+
+def test_unreadable_metadata_in_any_rotation_region_fails_closed():
+    def previous(slug):
+        if slug == "malopolskie":
+            return {"updated": "bad"}
+        return None
+    with pytest.raises(ValueError):
+        schedule.decide("schedule", schedule.ROTATION_CRON, "", catalog(), NOW, previous)
+
+
+def test_missing_data_branch_reads_as_never_published(monkeypatch):
+    def missing(request, timeout):
+        raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, None)
+    monkeypatch.setattr(schedule.urllib.request, "urlopen", missing)
+    assert schedule.read_previous("owner/repo", "dolnoslaskie") is None
+
+    def broken(request, timeout):
+        raise urllib.error.HTTPError(request.full_url, 500, "error", {}, None)
+    monkeypatch.setattr(schedule.urllib.request, "urlopen", broken)
+    with pytest.raises(urllib.error.HTTPError):
+        schedule.read_previous("owner/repo", "dolnoslaskie")

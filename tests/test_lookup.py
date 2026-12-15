@@ -89,6 +89,15 @@ def test_rebuild_replaces_the_previous_index_without_leftovers(tmp_path):
     assert sorted(p.name for p in site.iterdir()) == ["data", "lookup", "regions.json"]
 
 
+def test_disabled_region_is_not_indexed_even_with_leftover_data(tmp_path):
+    site = _site(tmp_path)
+    catalog = json.loads((site / "regions.json").read_text(encoding="utf-8"))
+    catalog["regions"][0]["enabled"] = False
+    (site / "regions.json").write_text(json.dumps(catalog), encoding="utf-8")
+    manifest = build_lookup.build(site)
+    assert manifest["regions"] == [] and manifest["keys"] == 0
+
+
 def test_region_without_publication_is_skipped(tmp_path):
     site = _site(tmp_path)
     (site / "data" / "slaskie").mkdir()
