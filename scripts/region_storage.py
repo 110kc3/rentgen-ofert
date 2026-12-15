@@ -44,6 +44,7 @@ def allowed_index_paths(region):
         pathlib.PurePosixPath(f"cache/nol_archive_{region}.json"),
         pathlib.PurePosixPath(f"cache/phash_{region}.json.gz"),
         pathlib.PurePosixPath(f"cache/rcn_{region}.json.gz"),
+        pathlib.PurePosixPath(f"cache/photos_{region}.json.gz"),
     }
 
 def _allowed(path, region):

@@ -14,6 +14,7 @@ import os
 import pathlib
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -34,8 +35,12 @@ MUTABLE = "no-store"
 ATTEMPTS = 3
 FREE_STORAGE_BYTES = 10 * 1000 ** 3
 FREE_CLASS_A_PER_MONTH = 1_000_000
-STORAGE_CAP_BYTES = int(FREE_STORAGE_BYTES * 0.8)
-CLASS_A_CAP_PER_MONTH = FREE_CLASS_A_PER_MONTH // 2
+ACCOUNT_STORAGE_CAP_BYTES = int(FREE_STORAGE_BYTES * 0.8)
+ACCOUNT_CLASS_A_CAP_PER_MONTH = FREE_CLASS_A_PER_MONTH // 2
+PHOTO_STORAGE_CAP_BYTES = 3_500_000_000
+PHOTO_CLASS_A_CAP_PER_MONTH = 250_000
+STORAGE_CAP_BYTES = ACCOUNT_STORAGE_CAP_BYTES - PHOTO_STORAGE_CAP_BYTES
+CLASS_A_CAP_PER_MONTH = ACCOUNT_CLASS_A_CAP_PER_MONTH - PHOTO_CLASS_A_CAP_PER_MONTH
 KEPT_VERSIONS = 2
 S3_NAMESPACE = "{http://s3.amazonaws.com/doc/2006-03-01/}"
 ENVIRONMENT = ("R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY",
@@ -118,12 +123,17 @@ class Bucket:
         self.region = region
         self.class_a = 0
         self.class_b = 0
+        self._counting = threading.Lock()
+
+    def _count(self, method):
+        with self._counting:
+            if method in ("PUT", "LIST"):
+                self.class_a += 1
+            elif method in ("GET", "HEAD"):
+                self.class_b += 1
 
     def _request(self, method, key, body=b"", headers=None, conditions=None):
-        if method in ("PUT", "LIST"):
-            self.class_a += 1
-        elif method in ("GET", "HEAD"):
-            self.class_b += 1
+        self._count(method)
         if method == "LIST":
             method = "GET"
         url = f"{self.base}/{key}" if not key.startswith("?") else f"{self.base}{key}"
@@ -135,8 +145,8 @@ class Bucket:
                                          headers=signed, method=method)
         return _with_retries(lambda: _read(request))
 
-    def put(self, key, body, *, cache_control, conditions=None):
-        headers = {"content-type": "application/json", "cache-control": cache_control}
+    def put(self, key, body, *, cache_control, conditions=None, content_type="application/json"):
+        headers = {"content-type": content_type, "cache-control": cache_control}
         try:
             self._request("PUT", key, body, headers, conditions)
         except urllib.error.HTTPError as exc:
@@ -293,9 +303,9 @@ def read_ledger(bucket, now):
     return {"class_a": int(ledger.get("class_a", 0)), "class_b": int(ledger.get("class_b", 0))}
 
 
-def record_ledger(bucket, reader, now, ledger):
+def record_ledger(bucket, now, ledger, *, public_reads=0):
     spent = {"class_a": ledger["class_a"] + bucket.class_a + 1,
-             "class_b": ledger["class_b"] + bucket.class_b + reader.requests}
+             "class_b": ledger["class_b"] + bucket.class_b + public_reads}
     bucket.put(ledger_key(now), versioned_storage._encode(spent), cache_control=MUTABLE)
     return spent
 
@@ -356,7 +366,7 @@ def publish(bucket, reader, source, slug, *, interrupt_after=None, now=None):
         report["pruned"] = prune(bucket, listing, slug, {version, previous})
         return {**report, **budget}
     finally:
-        record_ledger(bucket, reader, now, ledger)
+        record_ledger(bucket, now, ledger, public_reads=reader.requests)
 
 
 def from_environment(environ=os.environ):
@@ -386,7 +396,7 @@ def rollback(bucket, reader, slug, version, *, expect, now=None):
         report["pruned"] = prune(bucket, bucket.list(f"{slug}/versions/"), slug, {version, expect})
         return report
     finally:
-        record_ledger(bucket, reader, now, ledger)
+        record_ledger(bucket, now, ledger, public_reads=reader.requests)
 
 
 COMMANDS = {

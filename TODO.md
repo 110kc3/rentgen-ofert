@@ -90,6 +90,19 @@ of this push.
   Done when Śląskie is served from R2 with Pages as the fallback. This removes
   the 1 GB Pages ceiling that limits more cities.
 
+- [x] **13 — Private reference photos (owner request December 15).**
+  `scripts/photo_archive.py` keeps one 200×200 WebP thumbnail per listing (median
+  3.5 KB) in a private R2 bucket, plus its dHash fingerprint. The photos are never
+  shown. The photo index lives in `cache/photos_<region>.json.gz` on the data branch.
+  Free-tier split: photos 3.5 GB / 250k Class A, public data 4.5 GB / 250k. At most
+  3,000 new photos per run. The `update.yml` step never blocks publication and skips
+  itself until configured. Details: [docs/PHOTOS.md](docs/PHOTOS.md).
+- [ ] **14 — Photo bucket (owner action).** Create a private bucket (no public
+  access, no r2.dev URL) and an API token with object read and write on that bucket
+  only. Then set the secrets `R2_PHOTOS_BUCKET`, `R2_PHOTOS_ACCESS_KEY_ID` and
+  `R2_PHOTOS_SECRET_ACCESS_KEY`. Done when a scheduled run's log shows "archived" > 0,
+  and `photo_archive usage` reports Śląskie bytes.
+
 ### Owner actions / blocked
 
 - Two-region stability clock: both regions have published on schedule without

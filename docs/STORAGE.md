@@ -352,8 +352,8 @@ Checked December 14, 2026. The owner requires that usage always stays inside it.
 
 | Resource | Rule enforced by the publisher |
 |---|---|
-| Storage | Each region keeps only its **current and previous** version; the rest, including abandoned partial uploads, are deleted after each switch. An upload is refused if the bucket plus the new version would exceed **8 GB** (80%). |
-| Class A | A ledger `_budget/<YYYY-MM>.json` counts the publisher's writes and lists, even for failed runs. An upload is refused if the month would pass **500,000** (50%, leaving headroom for runs killed before recording). |
+| Storage | Each region keeps only its **current and previous** version; the rest, including abandoned partial uploads, are deleted after each switch. An upload is refused if the bucket plus the new version would exceed **4.5 GB**. The private photo archive has the other 3.5 GB, so the account stays at or below 8 GB (80%); see [PHOTOS.md](PHOTOS.md). |
+| Class A | A ledger `_budget/<YYYY-MM>.json` counts the publisher's writes and lists, even for failed runs. An upload is refused if the month would pass **250,000**. The photo archive has another 250,000, so the account stays at or below 500,000 (50%), leaving headroom for runs killed before recording. |
 | Class B (own) | The same ledger counts the publisher's reads, including every public verification download. |
 | Class B (visitors) | **Not enforced yet.** Browser reads are not under the publisher's control. Step 4 must not route visitors to R2 until a monthly read check exists (Cloudflare analytics) with an automatic fallback to Pages above 50%. A Cloudflare-cached custom domain would also make most visitor reads free. |
 

@@ -19,7 +19,7 @@ class FakeBucket:
         self.class_a = 0
         self.class_b = 0
 
-    def put(self, key, body, *, cache_control, conditions=None):
+    def put(self, key, body, *, cache_control, conditions=None, content_type="application/json"):
         conditions = conditions or {}
         if "If-Match" in conditions and self.etags.get(key) != conditions["If-Match"]:
             raise remote.ActivationConflict(key)
@@ -27,6 +27,7 @@ class FakeBucket:
             raise remote.ActivationConflict(key)
         if self.fail_on and key.endswith(self.fail_on):
             raise remote.RemoteError(f"PUT {key} failed with HTTP 500")
+        self.class_a += 1
         self.objects[key] = bytes(body)
         self.etags[key] = hashlib.md5(body).hexdigest()
         self.puts.append((key, cache_control))
@@ -206,7 +207,7 @@ def test_upload_over_the_storage_cap_is_refused_before_writing(source, bucket, m
 
 def test_month_over_the_write_cap_is_refused(source, bucket, monkeypatch):
     now = dt.datetime(2026, 12, 14, tzinfo=dt.timezone.utc)
-    bucket.objects["_budget/2026-12.json"] = json.dumps({"class_a": 499_990, "class_b": 0}).encode()
+    bucket.objects["_budget/2026-12.json"] = json.dumps({"class_a": remote.CLASS_A_CAP_PER_MONTH - 5, "class_b": 0}).encode()
     with pytest.raises(remote.BudgetExceeded, match="Class A"):
         remote.publish(bucket, FakeReader(bucket), source, "slaskie", now=now)
     assert not bucket.versions()
@@ -217,7 +218,7 @@ def test_ledger_counts_operations_even_when_publication_fails(source, bucket):
     bucket.class_a = 7
     with pytest.raises(InterruptedError):
         remote.publish(bucket, FakeReader(bucket), source, "slaskie", interrupt_after=1, now=now)
-    assert json.loads(bucket.objects["_budget/2026-12.json"])["class_a"] == 8
+    assert json.loads(bucket.objects["_budget/2026-12.json"])["class_a"] == 9
     assert remote.read_ledger(bucket, dt.datetime(2027, 1, 1, tzinfo=dt.timezone.utc))["class_a"] == 0
 
 
@@ -229,5 +230,5 @@ def test_ledger_counts_public_verification_reads(source, bucket):
 
 
 def test_free_tier_caps_leave_headroom():
-    assert remote.STORAGE_CAP_BYTES <= 0.8 * remote.FREE_STORAGE_BYTES
-    assert remote.CLASS_A_CAP_PER_MONTH <= remote.FREE_CLASS_A_PER_MONTH // 2
+    assert remote.ACCOUNT_STORAGE_CAP_BYTES <= 0.8 * remote.FREE_STORAGE_BYTES
+    assert remote.ACCOUNT_CLASS_A_CAP_PER_MONTH <= remote.FREE_CLASS_A_PER_MONTH // 2

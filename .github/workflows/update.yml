@@ -184,6 +184,22 @@ jobs:
           fi
           python -m scripts.validate_data "site/data/$REGION" "${validation_args[@]}"
 
+      - name: Archive private reference photos (never blocks publication)
+        if: steps.schedule.outputs.run == 'true'
+        continue-on-error: true
+        timeout-minutes: 30
+        env:
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_PHOTOS_BUCKET: ${{ secrets.R2_PHOTOS_BUCKET }}
+          R2_PHOTOS_ACCESS_KEY_ID: ${{ secrets.R2_PHOTOS_ACCESS_KEY_ID }}
+          R2_PHOTOS_SECRET_ACCESS_KEY: ${{ secrets.R2_PHOTOS_SECRET_ACCESS_KEY }}
+        run: |
+          if test -z "$R2_PHOTOS_BUCKET"; then
+            echo "Photo archive is not configured; skipping."
+            exit 0
+          fi
+          python -m scripts.photo_archive run "$REGION"
+
       - name: Push refreshed data (single-commit per-region data branch)
         if: steps.schedule.outputs.run == 'true'
         run: |
