@@ -1,0 +1,1639 @@
+{
+ "updated": "2026-12-19T13:47:13+00:00",
+ "count": 36867,
+ "raw": 55269,
+ "by_source": {
+  "otodom": 16939,
+  "olx": 1409,
+  "gratka": 13089,
+  "morizon": 13092,
+  "nieruchomosci-online": 10740
+ },
+ "by_type": {
+  "house": 7950,
+  "flat": 28917
+ },
+ "relisted": 8027,
+ "geocoded": 23204,
+ "archive": 6644,
+ "rcn": {
+  "records": 78317,
+  "no_location_yet": 20582,
+  "no_deed_candidates": 16066,
+  "candidates_rejected": 36980,
+  "matched": 4689
+ },
+ "rcn_health": {
+  "status": "healthy",
+  "fetched": "2026-12-16",
+  "counts": {
+   "lokale": 344184,
+   "budynki": 658080
+  },
+  "error": null,
+  "source": {
+   "kind": "gugik_exports",
+   "files": {
+    "lokale": {
+     "url": "https://opendata.geoportal.gov.pl/InneDane/latest_exports/rcn_transakcje_ceny/PARQUET/24_transakcje_ceny_lokale.parquet",
+     "sha256": "f3a6257cc58f95d008b2d555a5251e2bcc6e94ca3223348955293adb28d6fcf1",
+     "bytes": 37728083,
+     "rows": 474400
+    },
+    "budynki": {
+     "url": "https://opendata.geoportal.gov.pl/InneDane/latest_exports/rcn_transakcje_ceny/PARQUET/24_transakcje_ceny_budynki.parquet",
+     "sha256": "3e24dfa80df61a3628b1992504edc7fa01fd6b1aef7d55ab11970b11718417f6",
+     "bytes": 90934316,
+     "rows": 1278867
+    }
+   },
+   "wfs_error": "RCN lokale: changing/inconsistent total (474400 -> 1963, offset 0, returned 1963)"
+  }
+ },
+ "rcn_stats": {
+  "towns": 66,
+  "gap_pairs": 226
+ },
+ "sold_confirmed": 260,
+ "health": "partial",
+ "coverage": {
+  "schema": 2,
+  "status": "partial",
+  "by_source": {
+   "gratka": {
+    "status": "partial",
+    "searches": 12,
+    "pages": 581,
+    "listings": 13089,
+    "served_unique": 13089,
+    "kept_unique": 13089,
+    "current": 13089,
+    "archived": 0,
+    "truncated": 0,
+    "issues": 0,
+    "types": {
+     "flat": {
+      "status": "partial",
+      "searches": 11,
+      "pages": 509,
+      "served_unique": 10593,
+      "kept_unique": 10593,
+      "current": 10593,
+      "archived": 0,
+      "issues": 0,
+      "reasons": [
+       "partition_total_shortfall"
+      ],
+      "portal_total": 10600,
+      "pct": 99.9,
+      "partitions": {
+       "axis": "price",
+       "leaves": 10,
+       "complete": 10,
+       "failed": [],
+       "capped": [],
+       "missing": [],
+       "unaccounted": 6
+      }
+     },
+     "house": {
+      "status": "healthy",
+      "searches": 1,
+      "pages": 72,
+      "served_unique": 2496,
+      "kept_unique": 2496,
+      "current": 2496,
+      "archived": 0,
+      "issues": 0,
+      "portal_total": 2497,
+      "pct": 100.0
+     }
+    },
+    "reasons": [
+     "partition_total_shortfall"
+    ],
+    "portal_total": 13097,
+    "pct": 99.9
+   },
+   "morizon": {
+    "status": "partial",
+    "searches": 12,
+    "pages": 581,
+    "listings": 13092,
+    "served_unique": 13092,
+    "kept_unique": 13092,
+    "current": 13092,
+    "archived": 0,
+    "truncated": 0,
+    "issues": 0,
+    "types": {
+     "flat": {
+      "status": "partial",
+      "searches": 11,
+      "pages": 509,
+      "served_unique": 10596,
+      "kept_unique": 10596,
+      "current": 10596,
+      "archived": 0,
+      "issues": 0,
+      "reasons": [
+       "partition_total_shortfall"
+      ],
+      "portal_total": 10600,
+      "pct": 100.0,
+      "partitions": {
+       "axis": "price",
+       "leaves": 10,
+       "complete": 10,
+       "failed": [],
+       "capped": [],
+       "missing": [],
+       "unaccounted": 4
+      }
+     },
+     "house": {
+      "status": "healthy",
+      "searches": 1,
+      "pages": 72,
+      "served_unique": 2496,
+      "kept_unique": 2496,
+      "current": 2496,
+      "archived": 0,
+      "issues": 0,
+      "portal_total": 2497,
+      "pct": 100.0
+     }
+    },
+    "reasons": [
+     "partition_total_shortfall"
+    ],
+    "portal_total": 13097,
+    "pct": 100.0
+   },
+   "nieruchomosci-online": {
+    "status": "healthy",
+    "searches": 2,
+    "pages": 574,
+    "listings": 10740,
+    "served_unique": 10740,
+    "kept_unique": 10740,
+    "current": 10740,
+    "archived": 0,
+    "truncated": 0,
+    "issues": 0,
+    "types": {
+     "flat": {
+      "status": "healthy",
+      "searches": 1,
+      "pages": 376,
+      "served_unique": 8284,
+      "kept_unique": 8284,
+      "current": 8284,
+      "archived": 0,
+      "issues": 0,
+      "partitions": {
+       "axis": "town",
+       "leaves": 60,
+       "complete": 60,
+       "failed": [],
+       "capped": [],
+       "missing": [],
+       "details": {
+        "katowice": {
+         "requests": 49,
+         "pages": 49,
+         "served_current": 1548,
+         "served_archived": 91,
+         "new_current": 1548,
+         "new_archived": 0,
+         "archive_start": 47,
+         "stop": "archive_boundary"
+        },
+        "gliwice": {
+         "requests": 20,
+         "pages": 20,
+         "served_current": 584,
+         "served_archived": 98,
+         "new_current": 584,
+         "new_archived": 0,
+         "archive_start": 18,
+         "stop": "archive_boundary"
+        },
+        "zabrze": {
+         "requests": 11,
+         "pages": 11,
+         "served_current": 316,
+         "served_archived": 80,
+         "new_current": 310,
+         "new_archived": 0,
+         "archive_start": 9,
+         "stop": "archive_boundary"
+        },
+        "bytom": {
+         "requests": 12,
+         "pages": 12,
+         "served_current": 350,
+         "served_archived": 70,
+         "new_current": 329,
+         "new_archived": 0,
+         "archive_start": 10,
+         "stop": "archive_boundary"
+        },
+        "sosnowiec": {
+         "requests": 15,
+         "pages": 15,
+         "served_current": 502,
+         "served_archived": 69,
+         "new_current": 478,
+         "new_archived": 0,
+         "archive_start": 13,
+         "stop": "archive_boundary"
+        },
+        "czestochowa": {
+         "requests": 32,
+         "pages": 32,
+         "served_current": 1037,
+         "served_archived": 70,
+         "new_current": 1037,
+         "new_archived": 0,
+         "archive_start": 30,
+         "stop": "archive_boundary"
+        },
+        "tychy": {
+         "requests": 8,
+         "pages": 8,
+         "served_current": 211,
+         "served_archived": 67,
+         "new_current": 208,
+         "new_archived": 0,
+         "archive_start": 6,
+         "stop": "archive_boundary"
+        },
+        "rybnik": {
+         "requests": 12,
+         "pages": 12,
+         "served_current": 301,
+         "served_archived": 85,
+         "new_current": 301,
+         "new_archived": 0,
+         "archive_start": 10,
+         "stop": "archive_boundary"
+        },
+        "dabrowa-gornicza": {
+         "requests": 7,
+         "pages": 7,
+         "served_current": 170,
+         "served_archived": 71,
+         "new_current": 149,
+         "new_archived": 0,
+         "archive_start": 5,
+         "stop": "archive_boundary"
+        },
+        "bielsko-biala": {
+         "requests": 24,
+         "pages": 24,
+         "served_current": 748,
+         "served_archived": 83,
+         "new_current": 748,
+         "new_archived": 0,
+         "archive_start": 22,
+         "stop": "archive_boundary"
+        },
+        "ruda-slaska": {
+         "requests": 8,
+         "pages": 8,
+         "served_current": 212,
+         "served_archived": 81,
+         "new_current": 194,
+         "new_archived": 0,
+         "archive_start": 6,
+         "stop": "archive_boundary"
+        },
+        "jastrzebie-zdroj": {
+         "requests": 9,
+         "pages": 9,
+         "served_current": 241,
+         "served_archived": 102,
+         "new_current": 241,
+         "new_archived": 0,
+         "archive_start": 7,
+         "stop": "archive_boundary"
+        },
+        "jaworzno": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 57,
+         "served_archived": 73,
+         "new_current": 57,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "chorzow": {
+         "requests": 11,
+         "pages": 11,
+         "served_current": 311,
+         "served_archived": 72,
+         "new_current": 290,
+         "new_archived": 0,
+         "archive_start": 9,
+         "stop": "archive_boundary"
+        },
+        "myslowice": {
+         "requests": 6,
+         "pages": 6,
+         "served_current": 131,
+         "served_archived": 75,
+         "new_current": 125,
+         "new_archived": 0,
+         "archive_start": 4,
+         "stop": "archive_boundary"
+        },
+        "siemianowice-slaskie": {
+         "requests": 5,
+         "pages": 5,
+         "served_current": 98,
+         "served_archived": 63,
+         "new_current": 86,
+         "new_archived": 0,
+         "archive_start": 3,
+         "stop": "archive_boundary"
+        },
+        "tarnowskie-gory": {
+         "requests": 7,
+         "pages": 7,
+         "served_current": 160,
+         "served_archived": 70,
+         "new_current": 157,
+         "new_archived": 0,
+         "archive_start": 5,
+         "stop": "archive_boundary"
+        },
+        "bedzin": {
+         "requests": 6,
+         "pages": 6,
+         "served_current": 108,
+         "served_archived": 77,
+         "new_current": 105,
+         "new_archived": 0,
+         "archive_start": 4,
+         "stop": "archive_boundary"
+        },
+        "piekary-slaskie": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 45,
+         "served_archived": 105,
+         "new_current": 42,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "raciborz": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 56,
+         "served_archived": 81,
+         "new_current": 56,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "swietochlowice": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 75,
+         "served_archived": 63,
+         "new_current": 72,
+         "new_archived": 0,
+         "archive_start": 3,
+         "stop": "archive_boundary"
+        },
+        "zory": {
+         "requests": 5,
+         "pages": 5,
+         "served_current": 88,
+         "served_archived": 60,
+         "new_current": 82,
+         "new_archived": 0,
+         "archive_start": 3,
+         "stop": "archive_boundary"
+        },
+        "wodzislaw-slaski": {
+         "requests": 6,
+         "pages": 6,
+         "served_current": 100,
+         "served_archived": 102,
+         "new_current": 100,
+         "new_archived": 0,
+         "archive_start": 4,
+         "stop": "archive_boundary"
+        },
+        "mikolow": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 51,
+         "served_archived": 73,
+         "new_current": 50,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "knurow": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 32,
+         "served_archived": 66,
+         "new_current": 26,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "czeladz": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 58,
+         "served_archived": 86,
+         "new_current": 58,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "lubliniec": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 25,
+         "served_archived": 37,
+         "new_current": 25,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "pszczyna": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 48,
+         "served_archived": 66,
+         "new_current": 48,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "czechowice-dziedzice": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 50,
+         "served_archived": 69,
+         "new_current": 50,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "zawiercie": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 25,
+         "served_archived": 87,
+         "new_current": 25,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "cieszyn": {
+         "requests": 5,
+         "pages": 5,
+         "served_current": 87,
+         "served_archived": 70,
+         "new_current": 87,
+         "new_archived": 0,
+         "archive_start": 3,
+         "stop": "archive_boundary"
+        },
+        "myszkow": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 19,
+         "served_archived": 87,
+         "new_current": 19,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "klobuck": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 11,
+         "served_archived": 56,
+         "new_current": 11,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "bierun": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 11,
+         "served_archived": 96,
+         "new_current": 6,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "laziska-gorne": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 30,
+         "served_archived": 108,
+         "new_current": 21,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "rydultowy": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 24,
+         "served_archived": 80,
+         "new_current": 24,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "orzesze": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 7,
+         "served_archived": 26,
+         "new_current": 2,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "pyskowice": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 18,
+         "served_archived": 93,
+         "new_current": 18,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "ornontowice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 11,
+         "served_archived": 31,
+         "new_current": 5,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "zbroslawice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 8,
+         "served_archived": 1,
+         "new_current": 2,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "pilchowice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 3,
+         "served_archived": 3,
+         "new_current": 3,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "gieraltowice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 3,
+         "served_archived": 3,
+         "new_current": 0,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "sosnicowice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 0,
+         "served_archived": 7,
+         "new_current": 0,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "toszek": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 1,
+         "served_archived": 5,
+         "new_current": 1,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "rudziniec": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 1,
+         "served_archived": 6,
+         "new_current": 1,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "wielowies": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 0,
+         "served_archived": 2,
+         "new_current": 0,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "rzeczyce": {
+         "requests": 1,
+         "pages": 1,
+         "served_current": 0,
+         "served_archived": 0,
+         "new_current": 0,
+         "new_archived": 0,
+         "stop": "end"
+        },
+        "ustron": {
+         "requests": 7,
+         "pages": 7,
+         "served_current": 176,
+         "served_archived": 75,
+         "new_current": 176,
+         "new_archived": 0,
+         "archive_start": 5,
+         "stop": "archive_boundary"
+        },
+        "szczyrk": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 73,
+         "served_archived": 88,
+         "new_current": 73,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "siewierz": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 58,
+         "served_archived": 100,
+         "new_current": 58,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "wisla": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 38,
+         "served_archived": 75,
+         "new_current": 38,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "zywiec": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 40,
+         "served_archived": 51,
+         "new_current": 34,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "swierklaniec": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 12,
+         "served_archived": 20,
+         "new_current": 7,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "jaworze": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 18,
+         "served_archived": 15,
+         "new_current": 18,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "lodygowice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 2,
+         "served_archived": 13,
+         "new_current": 2,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "blachownia": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 21,
+         "served_archived": 43,
+         "new_current": 21,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "czerwionka-leszczyny": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 35,
+         "served_archived": 53,
+         "new_current": 30,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "buczkowice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 27,
+         "served_archived": 0,
+         "new_current": 21,
+         "new_archived": 0,
+         "stop": "end"
+        },
+        "skoczow": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 25,
+         "served_archived": 71,
+         "new_current": 25,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "istebna": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 0,
+         "served_archived": 19,
+         "new_current": 0,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        }
+       }
+      },
+      "archive_harvest": {
+       "mode": "cached",
+       "refreshed": "2026-12-14",
+       "records": 40311,
+       "complete": true
+      }
+     },
+     "house": {
+      "status": "healthy",
+      "searches": 1,
+      "pages": 198,
+      "served_unique": 2456,
+      "kept_unique": 2456,
+      "current": 2456,
+      "archived": 0,
+      "issues": 0,
+      "partitions": {
+       "axis": "town",
+       "leaves": 60,
+       "complete": 60,
+       "failed": [],
+       "capped": [],
+       "missing": [],
+       "details": {
+        "katowice": {
+         "requests": 5,
+         "pages": 5,
+         "served_current": 121,
+         "served_archived": 82,
+         "new_current": 121,
+         "new_archived": 0,
+         "archive_start": 3,
+         "stop": "archive_boundary"
+        },
+        "gliwice": {
+         "requests": 5,
+         "pages": 5,
+         "served_current": 106,
+         "served_archived": 97,
+         "new_current": 106,
+         "new_archived": 0,
+         "archive_start": 3,
+         "stop": "archive_boundary"
+        },
+        "zabrze": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 51,
+         "served_archived": 109,
+         "new_current": 48,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "bytom": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 49,
+         "served_archived": 117,
+         "new_current": 40,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "sosnowiec": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 51,
+         "served_archived": 101,
+         "new_current": 45,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "czestochowa": {
+         "requests": 11,
+         "pages": 11,
+         "served_current": 349,
+         "served_archived": 87,
+         "new_current": 349,
+         "new_archived": 0,
+         "archive_start": 9,
+         "stop": "archive_boundary"
+        },
+        "tychy": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 65,
+         "served_archived": 98,
+         "new_current": 65,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "rybnik": {
+         "requests": 5,
+         "pages": 5,
+         "served_current": 107,
+         "served_archived": 95,
+         "new_current": 104,
+         "new_archived": 0,
+         "archive_start": 3,
+         "stop": "archive_boundary"
+        },
+        "dabrowa-gornicza": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 77,
+         "served_archived": 86,
+         "new_current": 71,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "bielsko-biala": {
+         "requests": 6,
+         "pages": 6,
+         "served_current": 156,
+         "served_archived": 80,
+         "new_current": 156,
+         "new_archived": 0,
+         "archive_start": 4,
+         "stop": "archive_boundary"
+        },
+        "ruda-slaska": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 43,
+         "served_archived": 73,
+         "new_current": 31,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "jastrzebie-zdroj": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 53,
+         "served_archived": 106,
+         "new_current": 53,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "jaworzno": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 46,
+         "served_archived": 113,
+         "new_current": 43,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "chorzow": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 52,
+         "served_archived": 151,
+         "new_current": 30,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "myslowice": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 45,
+         "served_archived": 116,
+         "new_current": 42,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "siemianowice-slaskie": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 43,
+         "served_archived": 118,
+         "new_current": 34,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "tarnowskie-gory": {
+         "requests": 5,
+         "pages": 5,
+         "served_current": 89,
+         "served_archived": 108,
+         "new_current": 89,
+         "new_archived": 0,
+         "archive_start": 3,
+         "stop": "archive_boundary"
+        },
+        "bedzin": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 39,
+         "served_archived": 83,
+         "new_current": 25,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "piekary-slaskie": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 42,
+         "served_archived": 157,
+         "new_current": 39,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "raciborz": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 14,
+         "served_archived": 26,
+         "new_current": 14,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "swietochlowice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 20,
+         "served_archived": 20,
+         "new_current": 4,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "zory": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 76,
+         "served_archived": 83,
+         "new_current": 76,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "wodzislaw-slaski": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 39,
+         "served_archived": 80,
+         "new_current": 39,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "mikolow": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 47,
+         "served_archived": 104,
+         "new_current": 38,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "knurow": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 28,
+         "served_archived": 93,
+         "new_current": 16,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "czeladz": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 37,
+         "served_archived": 84,
+         "new_current": 11,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "lubliniec": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 17,
+         "served_archived": 62,
+         "new_current": 17,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "pszczyna": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 26,
+         "served_archived": 129,
+         "new_current": 26,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "czechowice-dziedzice": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 39,
+         "served_archived": 117,
+         "new_current": 33,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "zawiercie": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 29,
+         "served_archived": 127,
+         "new_current": 29,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "cieszyn": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 36,
+         "served_archived": 86,
+         "new_current": 36,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "myszkow": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 40,
+         "served_archived": 77,
+         "new_current": 40,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "klobuck": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 24,
+         "served_archived": 94,
+         "new_current": 24,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "bierun": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 19,
+         "served_archived": 22,
+         "new_current": 12,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "laziska-gorne": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 11,
+         "served_archived": 27,
+         "new_current": 11,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "rydultowy": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 40,
+         "served_archived": 122,
+         "new_current": 39,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "orzesze": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 40,
+         "served_archived": 122,
+         "new_current": 31,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "pyskowice": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 10,
+         "served_archived": 110,
+         "new_current": 7,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "ornontowice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 4,
+         "served_archived": 36,
+         "new_current": 2,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "zbroslawice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 20,
+         "served_archived": 20,
+         "new_current": 13,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "pilchowice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 7,
+         "served_archived": 26,
+         "new_current": 2,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "gieraltowice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 2,
+         "served_archived": 25,
+         "new_current": 1,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "sosnicowice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 12,
+         "served_archived": 27,
+         "new_current": 12,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "toszek": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 3,
+         "served_archived": 26,
+         "new_current": 3,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "rudziniec": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 1,
+         "served_archived": 23,
+         "new_current": 1,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "wielowies": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 5,
+         "served_archived": 18,
+         "new_current": 5,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "rzeczyce": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 0,
+         "served_archived": 10,
+         "new_current": 0,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "ustron": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 77,
+         "served_archived": 82,
+         "new_current": 77,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "szczyrk": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 60,
+         "served_archived": 98,
+         "new_current": 60,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "siewierz": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 18,
+         "served_archived": 100,
+         "new_current": 15,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "wisla": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 39,
+         "served_archived": 79,
+         "new_current": 35,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "zywiec": {
+         "requests": 4,
+         "pages": 4,
+         "served_current": 42,
+         "served_archived": 118,
+         "new_current": 42,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "archive_boundary"
+        },
+        "swierklaniec": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 36,
+         "served_archived": 85,
+         "new_current": 32,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "jaworze": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 33,
+         "served_archived": 108,
+         "new_current": 27,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "archive_boundary"
+        },
+        "lodygowice": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 40,
+         "served_archived": 79,
+         "new_current": 40,
+         "new_archived": 0,
+         "archive_start": 2,
+         "stop": "end"
+        },
+        "blachownia": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 25,
+         "served_archived": 86,
+         "new_current": 19,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "czerwionka-leszczyny": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 35,
+         "served_archived": 78,
+         "new_current": 17,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "buczkowice": {
+         "requests": 2,
+         "pages": 2,
+         "served_current": 18,
+         "served_archived": 22,
+         "new_current": 16,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "skoczow": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 16,
+         "served_archived": 100,
+         "new_current": 16,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        },
+        "istebna": {
+         "requests": 3,
+         "pages": 3,
+         "served_current": 33,
+         "served_archived": 86,
+         "new_current": 27,
+         "new_archived": 0,
+         "archive_start": 1,
+         "stop": "end"
+        }
+       }
+      },
+      "archive_harvest": {
+       "mode": "cached",
+       "refreshed": "2026-12-14",
+       "records": 9471,
+       "complete": true
+      }
+     }
+    },
+    "archive_harvest": {
+     "mode": "cached",
+     "records": 49782,
+     "complete": true,
+     "refreshed": "2026-12-14"
+    }
+   },
+   "olx": {
+    "status": "partial",
+    "searches": 146,
+    "pages": 512,
+    "listings": 1409,
+    "served_unique": 6985,
+    "kept_unique": 1409,
+    "current": 1409,
+    "archived": 0,
+    "truncated": 0,
+    "issues": 0,
+    "types": {
+     "flat": {
+      "status": "partial",
+      "searches": 75,
+      "pages": 379,
+      "served_unique": 5320,
+      "kept_unique": 1137,
+      "current": 1137,
+      "archived": 0,
+      "issues": 0,
+      "reasons": [
+       "partition_total_shortfall"
+      ],
+      "portal_total": 5331,
+      "pct": 99.8,
+      "partitions": {
+       "axis": "price",
+       "leaves": 12,
+       "complete": 12,
+       "failed": [],
+       "capped": [],
+       "missing": [],
+       "unaccounted": 2
+      }
+     },
+     "house": {
+      "status": "healthy",
+      "searches": 71,
+      "pages": 133,
+      "served_unique": 1665,
+      "kept_unique": 272,
+      "current": 272,
+      "archived": 0,
+      "issues": 0,
+      "portal_total": 1667,
+      "pct": 99.9,
+      "partitions": {
+       "axis": "price",
+       "leaves": 10,
+       "complete": 10,
+       "failed": [],
+       "capped": [],
+       "missing": []
+      }
+     }
+    },
+    "reasons": [
+     "partition_total_shortfall"
+    ],
+    "seen": 6985,
+    "portal_total": 6998,
+    "pct": 99.8
+   },
+   "otodom": {
+    "status": "partial",
+    "searches": 2,
+    "pages": 311,
+    "listings": 16939,
+    "served_unique": 17074,
+    "kept_unique": 16939,
+    "current": 16939,
+    "archived": 0,
+    "truncated": 1,
+    "issues": 1,
+    "types": {
+     "flat": {
+      "status": "partial",
+      "searches": 1,
+      "pages": 250,
+      "served_unique": 12714,
+      "kept_unique": 12588,
+      "current": 12588,
+      "archived": 0,
+      "issues": 1,
+      "reasons": [
+       "incomplete_searches",
+       "coverage_shortfall"
+      ],
+      "portal_total": 17999,
+      "pct": 70.6
+     },
+     "house": {
+      "status": "healthy",
+      "searches": 1,
+      "pages": 61,
+      "served_unique": 4360,
+      "kept_unique": 4351,
+      "current": 4351,
+      "archived": 0,
+      "issues": 0,
+      "portal_total": 4390,
+      "pct": 99.3
+     }
+    },
+    "reasons": [
+     "coverage_shortfall",
+     "incomplete_searches"
+    ],
+    "seen": 17074,
+    "portal_total": 22389,
+    "pct": 76.3
+   }
+  },
+  "issues": [
+   {
+    "source": "otodom",
+    "type": "flat",
+    "pages": 250,
+    "listings": 12588,
+    "stopped": "end",
+    "served": 13841,
+    "tag": "slaskie",
+    "portal_pages": 250,
+    "portal_total": 17999,
+    "role": "parent",
+    "issue": "short_total"
+   }
+  ],
+  "truncated": [
+   {
+    "source": "otodom",
+    "type": "flat",
+    "pages": 250,
+    "listings": 12588,
+    "stopped": "end",
+    "served": 13841,
+    "tag": "slaskie",
+    "portal_pages": 250,
+    "portal_total": 17999,
+    "role": "parent",
+    "issue": "short_total"
+   }
+  ]
+ },
+ "photos": {
+  "schema": 3,
+  "enabled": true,
+  "listings": 55269,
+  "heuristic_fallback_enabled": false,
+  "critical": 44206,
+  "history_only": 3005,
+  "cache_hits": 45019,
+  "cover_cache_hits": 21674,
+  "gallery_cache_hits": 23345,
+  "fetched": 2192,
+  "cover_fetched": 30,
+  "gallery_fetched": 2162,
+  "with_photos": 39371,
+  "identified": 8058,
+  "deferred": 0,
+  "critical_deferred": 0,
+  "critical_with_photos": 37324,
+  "critical_without_photos": 6882,
+  "unresolved_size_groups": 100,
+  "unresolved_size_listings": 365,
+  "history_deferred": 0,
+  "backlog": {
+   "count": 0,
+   "oldest": null,
+   "age_days": 0
+  }
+ },
+ "runtime": {
+  "seconds": 7402.9,
+  "phases": {
+   "scrape_otodom": 489.0,
+   "scrape_olx": 2272.6,
+   "scrape_gratka": 1312.2,
+   "scrape_morizon": 1469.3,
+   "scrape_nieruchomosci-online": 1272.1,
+   "photos": 40.4,
+   "dedupe": 137.4,
+   "history_prepare": 11.7,
+   "delist": 187.3,
+   "history_update": 58.4,
+   "rcn": 99.0,
+   "geo": 2.4,
+   "write": 50.8,
+   "total": 7402.9
+  }
+ },
+ "errors": [
+  "otodom flat/slaskie: search ended cleanly but short of the portal's own count — collected 12714 of 17999 (70.6%), kept 12588 — subdivide it",
+  "olx house/skoczow: search ended cleanly but short of the portal's own count — collected 4 of 5 (80.0%), kept 1 — subdivide it"
+ ]
+}

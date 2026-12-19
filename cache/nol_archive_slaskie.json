@@ -1,0 +1,23 @@
+{
+ "by_type": {
+  "flat": {
+   "archived": 40311,
+   "capped": [],
+   "current": 8265,
+   "failed": [],
+   "pages": 1330
+  },
+  "house": {
+   "archived": 9471,
+   "capped": [],
+   "current": 2454,
+   "failed": [],
+   "pages": 313
+  }
+ },
+ "complete": true,
+ "records": 49782,
+ "refreshed": "2026-12-14",
+ "region": "slaskie",
+ "schema": 2
+}
