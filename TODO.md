@@ -138,6 +138,26 @@ of this push.
   behaviour that existing tests encode) and 9 (demo dataset, diagram, case
   study, features).
 
+## Completed — 2026-12-23 geocoder outage no longer blocks publication
+
+- [x] **Bounded geocoding (review finding rentgen-ofert-1).** Since December 21 the
+  UUG lookups from GitHub runners have failed. Each one used the portal session's
+  full retry ladder and did not count towards the 500-lookup cap. Dolnośląskie
+  ([51113902857](https://github.com/110kc3/rentgen-ofert/actions/runs/51113902857))
+  and Małopolskie
+  ([51180415617](https://github.com/110kc3/rentgen-ofert/actions/runs/51180415617))
+  were cancelled at 350 minutes, before publication. Geocoding now uses
+  `net.probe_session()`, counts failed attempts, stops after five consecutive
+  failures or 10 minutes, and logs the last error. Limits: [README.md](README.md).
+- The service answered two requests from the Pi on December 23 (HTTP 200, including
+  a street that was still uncached). No request code changed between the last good
+  run (December 20) and the first failing one. The runner-side error is not known,
+  because the old code did not log it.
+- Verification pending in CI: read the `geo:` lines of the next Śląskie run for the
+  UUG error, then confirm that Dolnośląskie and Małopolskie publish.
+- Not changed: Małopolskie deduplication still takes about 2 hours
+  (rentgen-ofert-2, not selected).
+
 ## Completed — 2026-12-13 portal-link lookup
 
 Completed slice: the owner selected all four proposals for looking up an ad

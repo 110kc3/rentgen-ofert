@@ -17,6 +17,13 @@ The `Publication freshness` workflow runs `python3 -m scripts.check_freshness`
 every six hours and fails when an enabled region has not published within its
 cadence, so a silent freeze shows as a red run instead of green no-op updates.
 
+Map coordinates are best effort. Geocoding asks the GUGiK UUG service once per
+address, without retries, and counts failed attempts towards `RENTGEN_GEO_MAX`
+(default 500). It stops after five consecutive failures or
+`RENTGEN_GEO_BUDGET_MIN` minutes (default 10) and logs the reason. Failed requests
+are not cached, so the next run asks again. Listings without a cached location
+publish without coordinates.
+
 ## Quick Start
 
 ```bash

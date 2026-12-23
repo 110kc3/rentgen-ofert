@@ -36,7 +36,9 @@ Environment overrides (optional):
     RENTGEN_RCN         "0" = skip RCN, "force" = re-pull now; default refreshes
                         the cached snapshot when it's older than 7 days
     RENTGEN_GEO         "0" = skip geocoding listings for the map view
-    RENTGEN_GEO_MAX     max new UUG geocoder lookups per run (default 500)
+    RENTGEN_GEO_MAX     max UUG geocoder attempts per run (default 500)
+    RENTGEN_GEO_BUDGET_MIN
+                        wall-clock budget for UUG lookups (default 10; 0 = none)
     RENTGEN_NOL_ARCHIVE auto = start weekly archive cycle or resume pending work;
                         force = start/resume now; skip = current listings only
     RENTGEN_NOL_ARCHIVE_DAYS
@@ -89,6 +91,18 @@ def page_cap(mod, environ=os.environ) -> int:
         return int(environ.get("RENTGEN_OTODOM_MAX_PAGES")
                    or general or DEFAULT_OTODOM_MAX_PAGES)
     return int(general or DEFAULT_MAX_PAGES)
+
+def locate_listings(listings, today) -> int:
+    budget_min = float(os.environ.get("RENTGEN_GEO_BUDGET_MIN", "10"))
+    cache = geo.load(GEO_CACHE)
+    with net.probe_session() as geocoder_http:
+        _, located = geo.attach(
+            listings, cache, session=geocoder_http, today=today,
+            max_new=int(os.environ.get("RENTGEN_GEO_MAX", "500")),
+            budget_s=budget_min * 60 if budget_min > 0 else None,
+            teryt_prefix=REGION_CONFIG["teryt"])
+    geo.save(GEO_CACHE, cache)
+    return located
 
 def run() -> int:
     run_started = time.monotonic()
@@ -296,12 +310,7 @@ def run() -> int:
     geo_started = time.monotonic()
     geocoded = 0
     if os.environ.get("RENTGEN_GEO", "1") != "0":
-        gc = geo.load(GEO_CACHE)
-        _, geocoded = geo.attach(
-            listings, gc, session=http, today=today,
-            max_new=int(os.environ.get("RENTGEN_GEO_MAX", "500")),
-            teryt_prefix=REGION_CONFIG["teryt"])
-        geo.save(GEO_CACHE, gc)
+        geocoded = locate_listings(listings, today)
     phase_seconds["geo"] = round(time.monotonic() - geo_started, 1)
 
     write_started = time.monotonic()

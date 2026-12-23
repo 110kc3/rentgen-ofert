@@ -1,7 +1,10 @@
 """geo: EPSG:2180 -> WGS84 transform, geocode cache, listing attach. Offline."""
 import json
 
-from scraper import geo
+import pytest
+import requests
+
+from scraper import geo, main, net
 
 TODAY = "2026-07-07"
 
@@ -123,3 +126,102 @@ def test_no_candidate_in_requested_region_is_cached_as_a_miss():
     entry = geo._lookup(AmbiguousSession(), "Sosnowiec", None, TODAY,
                         teryt_prefix="32")
     assert entry == {"ll": None, "d": TODAY}
+
+class FailingSession:
+    def __init__(self):
+        self.calls = []
+
+    def get(self, url, params=None, **kw):
+        self.calls.append(params["address"])
+        raise requests.ConnectionError("geocoder down")
+
+class IntermittentSession(FakeSession):
+    def __init__(self, success_every):
+        super().__init__()
+        self.success_every = success_every
+
+    def get(self, url, params=None, **kw):
+        response = super().get(url, params, **kw)
+        if len(self.calls) % self.success_every:
+            raise requests.Timeout("slow geocoder")
+        return response
+
+def _street_listings(count):
+    return [_listing(street=f"Testowa {number}") for number in range(count)]
+
+def _cached_town():
+    return {"24|gliwice": {"ll": [50.3, 18.65], "p": "t", "d": "2026-01-01"}}
+
+def test_geocoder_outage_stops_early_and_keeps_town_coordinates():
+    listings = _street_listings(3000) + [_listing("Wymyślin")]
+    cache = _cached_town()
+    session = FailingSession()
+    messages = []
+    new, located = geo.attach(listings, cache, session, today=TODAY, delay=0,
+                              teryt_prefix="24", log=messages.append)
+    assert len(session.calls) == geo.MAX_CONSECUTIVE_FAILURES
+    assert new == 0 and located == 3000
+    assert cache == _cached_town()
+    assert "ll" not in listings[-1]
+    log = "\n".join(messages)
+    assert "stopped early, 5 consecutive UUG failures" in log
+    assert "ConnectionError: geocoder down" in log
+
+def test_failed_attempts_count_towards_max_new():
+    session = IntermittentSession(success_every=2)
+    cache = _cached_town()
+    new, _ = geo.attach(_street_listings(100), cache, session, today=TODAY,
+                        max_new=20, delay=0, teryt_prefix="24")
+    assert len(session.calls) == 20
+    assert new == 10
+    assert len(cache) == 11
+
+def test_intermittent_failures_do_not_stop_the_run_and_are_retried_later():
+    listings = _street_listings(30)
+    cache = _cached_town()
+    messages = []
+    geo.attach(listings, cache, IntermittentSession(success_every=3),
+               today=TODAY, delay=0, teryt_prefix="24", log=messages.append)
+    assert len(cache) == 11
+    assert not any("stopped early" in message for message in messages)
+    recovered = FakeSession()
+    geo.attach(listings, cache, recovered, today=TODAY, delay=0,
+               teryt_prefix="24")
+    assert len(recovered.calls) == 20
+    assert len(cache) == 31
+
+def test_time_budget_stops_a_slow_geocoder():
+    session = FakeSession()
+    messages = []
+    clock = iter(range(0, 10000, 20)).__next__
+    new, _ = geo.attach(_street_listings(100), _cached_town(), session,
+                        today=TODAY, delay=0, teryt_prefix="24", budget_s=100,
+                        clock=clock, log=messages.append)
+    assert new == len(session.calls) == 4
+    assert "100s time budget used; 96 planned lookups left" in messages[0]
+
+@pytest.mark.parametrize("payload", [
+    [], {"results": {"1": {"teryt": "246601"}}}])
+def test_malformed_response_is_a_failure_not_a_cached_miss(payload):
+    class MalformedSession:
+        def get(self, *args, **kwargs):
+            return FakeResp(payload)
+
+    cache = {}
+    new, located = geo.attach([_listing()], cache, MalformedSession(),
+                              today=TODAY, delay=0, teryt_prefix="24")
+    assert (new, located, cache) == (0, 0, {})
+
+def test_scraper_geocodes_without_the_portal_retry_ladder(tmp_path, monkeypatch):
+    requested_retries = []
+
+    def refuse(adapter, request, **kwargs):
+        requested_retries.append(adapter.max_retries.total)
+        raise requests.ConnectionError("geocoder down")
+
+    monkeypatch.setattr(net.HTTPAdapter, "send", refuse)
+    monkeypatch.setattr(main, "GEO_CACHE", tmp_path / "geo.json")
+    listings = _street_listings(50)
+    assert main.locate_listings(listings, TODAY) == 0
+    assert requested_retries == [0] * geo.MAX_CONSECUTIVE_FAILURES
+    assert geo.load(tmp_path / "geo.json") == {}

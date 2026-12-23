@@ -12,7 +12,8 @@ covers hundreds of listings), then streets by how many listings need them —
 so the map is town-accurate immediately and street-accurate over time.
 
 Listings gain ``ll: [lat, lon]`` and ``llp: "s"|"t"`` (street/town precision).
-Failed lookups are cached as misses and retried after RETRY_DAYS.
+Addresses UUG cannot match are cached as misses and retried after RETRY_DAYS;
+failed requests are never cached. See README.md for the outage limits.
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ import json
 import math
 import os
 import pathlib
+import time
 from collections import Counter
 
 from .rcn import _fold
@@ -28,6 +30,8 @@ from .uldk import UUG, HEADERS
 
 RETRY_DAYS = 60
 DELAY = 0.15
+MAX_CONSECUTIVE_FAILURES = 5
+BUDGET_S = 600
 
 _A = 6378137.0
 _F = 1 / 298.257222101
@@ -99,13 +103,10 @@ def _lookup(session, locality, street, today, teryt_prefix=None):
     voivodeship, so choose by the canonical TERYT prefix before using a point.
     """
     addr = f"{locality}, {street}" if street else locality
-    try:
-        r = session.get(UUG, params={"request": "GetAddress", "address": addr},
-                        headers=HEADERS, timeout=20)
-        r.raise_for_status()
-        results = r.json().get("results") or {}
-    except Exception:
-        return None
+    r = session.get(UUG, params={"request": "GetAddress", "address": addr},
+                    headers=HEADERS, timeout=20)
+    r.raise_for_status()
+    results = r.json().get("results") or {}
     if isinstance(results, dict):
         candidates = list(results.values())
     elif isinstance(results, list):
@@ -129,14 +130,48 @@ def _lookup(session, locality, street, today, teryt_prefix=None):
         entry["teryt"] = str(res["teryt"])
     return entry
 
+def _failure_reason(error):
+    return f"{type(error).__name__}: {error}"[:400]
+
+def _fill_cache(keys, raw, cache, session, today, delay, log, teryt_prefix,
+                budget_s, max_consecutive_failures, clock):
+    started = clock()
+    new = failed = consecutive_failures = 0
+    last_failure = None
+    for k in keys:
+        if budget_s is not None and clock() - started >= budget_s:
+            log(f"  geo: stopped early, {budget_s:g}s time budget used; "
+                f"{len(keys) - new - failed} planned lookups left for next run")
+            break
+        try:
+            cache[k] = _lookup(session, *raw[k], today,
+                               teryt_prefix=teryt_prefix)
+        except Exception as error:
+            failed += 1
+            consecutive_failures += 1
+            last_failure = _failure_reason(error)
+            if consecutive_failures >= max_consecutive_failures:
+                log(f"  geo: stopped early, {consecutive_failures} consecutive "
+                    f"UUG failures; {len(keys) - new - failed} planned lookups "
+                    "left for next run")
+                break
+        else:
+            new += 1
+            consecutive_failures = 0
+        time.sleep(delay)
+    if last_failure:
+        log(f"  geo: last UUG failure: {last_failure}")
+    return new, failed
+
 def attach(listings, cache, session, today=None, max_new=500, delay=DELAY,
-           log=print, teryt_prefix=None):
-    """Set ll/llp on listings in place; grow the cache within ``max_new``.
+           log=print, teryt_prefix=None, budget_s=BUDGET_S,
+           max_consecutive_failures=MAX_CONSECUTIVE_FAILURES,
+           clock=time.monotonic):
+    """Set ll/llp on listings in place; grow the cache within ``max_new`` attempts.
 
     Production callers pass the canonical two-digit ``teryt_prefix``; omitting
     it is retained only for standalone/backwards-compatible use.
     Returns (new_lookups, located_listings)."""
-    import time
     today = today or dt.date.today().isoformat()
 
     towns = Counter()
@@ -155,20 +190,11 @@ def attach(listings, cache, session, today=None, max_new=500, delay=DELAY,
             raw.setdefault(k, (loc, st))
 
     wanted = [k for k, _ in towns.most_common()] + [k for k, _ in streets.most_common()]
-    new = 0
-    for k in wanted:
-        if new >= max_new:
-            break
-        e = cache.get(k)
-        if e is not None and not _stale(e, today):
-            continue
-        entry = _lookup(session, *raw[k], today,
-                        teryt_prefix=teryt_prefix)
-        if entry is None:
-            continue
-        cache[k] = entry
-        new += 1
-        time.sleep(delay)
+    pending = [k for k in wanted
+               if k not in cache or _stale(cache[k], today)]
+    new, failed = _fill_cache(pending[:max_new], raw, cache, session, today,
+                              delay, log, teryt_prefix, budget_s,
+                              max_consecutive_failures, clock)
 
     located = 0
     for l in listings:
@@ -186,5 +212,5 @@ def attach(listings, cache, session, today=None, max_new=500, delay=DELAY,
             l["llp"] = hit.get("p", "t")
             located += 1
     log(f"  geo: {located}/{len(listings)} listings located "
-        f"({new} new UUG lookups, cache {len(cache)})")
+        f"({new} new UUG lookups, {failed} failed, cache {len(cache)})")
     return new, located
