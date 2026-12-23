@@ -460,3 +460,17 @@ def test_no_recovery_and_small_fresh_pull_cannot_bypass_known_baseline(tmp_path,
     assert rcn.refresh(path, None, today='2026-09-26') is None
     assert not path.exists()
     assert rcn.refresh.last_health['status'] == 'unavailable'
+
+def test_deed_older_than_the_first_sighting_is_not_the_sale_of_that_listing():
+    rec = _rec(first_seen="2026-11-18", delisted="2026-12-09")
+    older = [_tx(d=f"202{year}-05-05") for year in range(1, 5)]
+    rcn.match([rec], {"lokale": [*older, _tx(d="2026-10-16")], "budynki": []},
+              log=lambda *a: None)
+    assert "sales" not in rec
+    rcn.match([rec], {"lokale": [_tx(d="2026-11-20")], "budynki": []}, log=lambda *a: None)
+    assert [s["kind"] for s in rec["sales"]] == ["sold"]
+
+def test_sale_window_still_starts_sixty_days_before_a_late_removal():
+    rec = _rec(first_seen="2026-06-01", delisted="2026-12-09")
+    rcn.match([rec], {"lokale": [_tx(d="2026-08-01")], "budynki": []}, log=lambda *a: None)
+    assert "sales" not in rec

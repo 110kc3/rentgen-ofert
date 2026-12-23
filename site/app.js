@@ -1053,7 +1053,7 @@ function historyBlock(l) {
   const also = l.also_listed || [];
   if (also.length) {
     const t = also.map((o) => (o.price != null ? `${PLN.format(o.price)} zł` : "?")).join(", ");
-    bits.push(`<span class="trail">także wystawione: ${t}</span>`);
+    bits.push(`<span class="trail">ten sam metraż w okolicy: ${t}</span>`);
   } else if (ph.length > 1) {
     bits.push(`<span class="trail" title="Ceny zanotowane przez Rentgen od ${escapeHtml(ph[0].date || "")}; wcześniejszych zmian nie znamy">zanotowane ceny: ${ph.map((x) => PLN.format(x.price)).join(" → ")} zł</span>`);
   } else if (l.relisted && l.prev_price != null) {

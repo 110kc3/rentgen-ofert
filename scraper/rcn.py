@@ -516,7 +516,8 @@ def match(records, snapshot, log=print):
 
     rec["sales"] = [{date, price, price_m2, market, confidence, kind}]
       kind: "past"  — deed predates our first sighting (previous sale of the flat)
-            "sold"  — deed follows the listing's disappearance (confirmed sale)
+            "sold"  — deed from SALE_WINDOW_BEFORE days before the disappearance,
+                      but never before our first sighting (confirmed sale)
     """
     if not snapshot:
         return 0
@@ -548,10 +549,12 @@ def match(records, snapshot, log=print):
             continue
         first_seen = rec.get("first_seen")
         delisted = rec.get("delisted")
+        sold_from = (max(_shift(delisted, -SALE_WINDOW_BEFORE) or "", first_seen or "")
+                     if delisted else None)
         sales = []
         for kind, lo, hi in (
             ("past", None, _shift(first_seen, -1) if first_seen else None),
-            ("sold", _shift(delisted, -SALE_WINDOW_BEFORE) if delisted else None,
+            ("sold", sold_from,
                      _shift(delisted, SALE_WINDOW_AFTER) if delisted else None),
         ):
             if kind == "sold" and not delisted:

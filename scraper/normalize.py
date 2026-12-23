@@ -476,11 +476,11 @@ def dedupe(listings, allow_heuristic_fallback=False):
     return properties
 
 def link_same_size(properties):
-    """Flag the same flat listed more than once via the one thing that can't
-    change on a re-post: floor area. Properties sharing exact area + rooms +
-    locality that photo-dedup kept apart are very likely the same flat re-listed
-    (photos swapped). Sets `relisted` and `also_listed`. Big clusters
-    (developments of identical units) are skipped to avoid false positives."""
+    """Point to same-size neighbours: exact area + rooms + street or town.
+
+    They may be one flat with swapped photos or different units, so this sets
+    only `also_listed`. `relisted` belongs to history.update, which needs an ad
+    that ended before its successor. Big clusters are skipped."""
     groups = defaultdict(list)
     for p in properties:
         if p.get("development"):
@@ -500,7 +500,6 @@ def link_same_size(properties):
                       and compatible(p, m)]
             if not others:
                 continue
-            p["relisted"] = True
             p["also_listed"] = [{"price": o.get("price"), "url": o.get("url"),
                                  "source": o.get("source"), "first_seen": o.get("first_seen")}
                                 for o in others]

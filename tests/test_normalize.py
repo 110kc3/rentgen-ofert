@@ -252,7 +252,7 @@ def test_same_size_neighbour_price_is_not_an_earlier_price():
     cheap = _same_size_neighbour("cheap", 300000)
     pricey = _same_size_neighbour("pricey", 420000)
     link_same_size([cheap, pricey])
-    assert cheap["relisted"] and pricey["relisted"]
+    assert not cheap.get("relisted") and not pricey.get("relisted")
     assert cheap["also_listed"][0]["price"] == 420000
     assert cheap.get("prev_price") is None
     assert pricey.get("prev_price") is None

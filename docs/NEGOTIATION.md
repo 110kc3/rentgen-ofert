@@ -33,7 +33,7 @@ the rules below. Archived and unpriced cards have no block.
 | Fresh listing | seller | 1 | under 21 days |
 | Price already cut | buyer | 2 | 1% to under 30% below the highest recorded price |
 | Price difference of 30% or more | note | — | treated as a likely data or scope change, not a cut |
-| Relisted | buyer | 2 | the earlier price is quoted when it differs |
+| Relisted | buyer | 2 | an ad of the same property ended before the current one started; same-size neighbours (`also_listed`) do not count; the earlier price is quoted when it differs |
 | Typical gap between asking and sale price is negative | buyer | 1 | at least 10 RCN-matched sales for the town (or the region fallback) |
 | Last notarial sale of the same property | buyer | 1 | within 12 years and the current price at least 25% higher |
 | Primary market | seller | 1 | replaces all history arguments and the range |
