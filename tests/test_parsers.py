@@ -157,3 +157,34 @@ def test_gratka_image_is_real_photo_not_icon():
     for src in imgs:
         assert src.startswith("http") and not src.endswith(".svg")
         assert "nuxt-assets" not in src
+
+def _ads_without_address_city():
+    path = FIX / "otodom_ads_without_address_city.json"
+    return json.loads(path.read_text(encoding="utf-8"))["items"]
+
+def test_otodom_reads_town_and_district_from_reverse_geocoding():
+    rows = otodom.parse_items(_ads_without_address_city(), "house", region="slaskie")
+    assert [(r["locality"], r["district"], r["street"]) for r in rows] == [
+        ("Gliwice", "Szobiszowice", "ul. Kłosista"),
+        ("Gliwice", "Ostropa", "Wincentego witosa")]
+
+def test_otodom_address_town_wins_over_reverse_geocoding():
+    ad = _ads_without_address_city()[0]
+    ad["location"]["address"]["city"] = {"name": "Zabrze"}
+    assert otodom.parse_items([ad], "house", region="slaskie")[0]["locality"] == "Zabrze"
+
+def test_otodom_region_filter_uses_reverse_geocoding_without_address_province():
+    ad = _ads_without_address_city()[0]
+    ad["location"]["address"].pop("province")
+    assert otodom.parse_items([ad], "house", region="slaskie")
+    assert not otodom.parse_items([ad], "house", region="opolskie")
+
+def test_otodom_logs_only_field_names_of_an_ad_without_a_town():
+    ad = _ads_without_address_city()[0]
+    ad["location"]["reverseGeocoding"] = {"places": [{"label": "Gliwice"}]}
+    stats, messages = {}, []
+    otodom._note_townless_ad(stats, [ad])
+    otodom._log_towns(stats, [{"locality": None}], messages.append)
+    assert "0/1 ads name a town" in messages[0]
+    assert '"places": [{"label": "str"}]' in messages[1]
+    assert "Gliwice" not in messages[1] and "Kłosista" not in messages[1]

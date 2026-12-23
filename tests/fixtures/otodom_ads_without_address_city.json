@@ -1,0 +1,104 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "slug": "dom-1-IDtest1",
+   "estate": "HOUSE",
+   "location": {
+    "mapDetails": {
+     "radius": 500,
+     "__typename": "MapDetails"
+    },
+    "address": {
+     "street": {
+      "name": "ul. Kłosista",
+      "number": "",
+      "__typename": "Street"
+     },
+     "province": {
+      "name": "śląskie",
+      "__typename": "Province"
+     },
+     "__typename": "Address"
+    },
+    "reverseGeocoding": {
+     "locations": [
+      {
+       "id": "slaskie",
+       "fullName": "śląskie",
+       "name": "śląskie",
+       "locationLevel": "voivodeship",
+       "__typename": "BasicLocationObject"
+      },
+      {
+       "id": "slaskie/gliwice/gliwice/gliwice",
+       "fullName": "Gliwice, śląskie",
+       "name": "Gliwice",
+       "locationLevel": "city_or_village",
+       "__typename": "BasicLocationObject"
+      },
+      {
+       "id": "slaskie/gliwice/gliwice/gliwice/szobiszowice",
+       "fullName": "Szobiszowice, Gliwice, śląskie",
+       "name": "Szobiszowice",
+       "locationLevel": "district",
+       "__typename": "BasicLocationObject"
+      }
+     ],
+     "__typename": "ReverseGeocoding"
+    },
+    "__typename": "LocationDetails"
+   }
+  },
+  {
+   "id": 2,
+   "slug": "dom-2-IDtest2",
+   "estate": "HOUSE",
+   "location": {
+    "mapDetails": {
+     "radius": 0,
+     "__typename": "MapDetails"
+    },
+    "address": {
+     "street": {
+      "name": "Wincentego witosa",
+      "number": "",
+      "__typename": "Street"
+     },
+     "province": {
+      "name": "śląskie",
+      "__typename": "Province"
+     },
+     "__typename": "Address"
+    },
+    "reverseGeocoding": {
+     "locations": [
+      {
+       "id": "slaskie",
+       "fullName": "śląskie",
+       "name": "śląskie",
+       "locationLevel": "voivodeship",
+       "__typename": "BasicLocationObject"
+      },
+      {
+       "id": "slaskie/gliwice/gliwice/gliwice",
+       "fullName": "Gliwice, śląskie",
+       "name": "Gliwice",
+       "locationLevel": "city_or_village",
+       "__typename": "BasicLocationObject"
+      },
+      {
+       "id": "slaskie/gliwice/gliwice/gliwice/ostropa",
+       "fullName": "Ostropa, Gliwice, śląskie",
+       "name": "Ostropa",
+       "locationLevel": "district",
+       "__typename": "BasicLocationObject"
+      }
+     ],
+     "__typename": "ReverseGeocoding"
+    },
+    "__typename": "LocationDetails"
+   }
+  }
+ ]
+}

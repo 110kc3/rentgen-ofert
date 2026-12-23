@@ -591,3 +591,12 @@ def warnings(rows) -> list:
             out.append(f"  !! {_where(r)}: failed after {r['pages']} page(s){status}"
                        f"{_partition_suffix(r, 'failed_partitions')}")
     return out
+
+def towns_by_source(listings) -> dict:
+    """How many current ads of each source name their town in this scrape."""
+    towns = {}
+    for listing in listings:
+        source = towns.setdefault(listing["source"], {"current": 0, "with_town": 0})
+        source["current"] += 1
+        source["with_town"] += bool(listing.get("locality"))
+    return towns

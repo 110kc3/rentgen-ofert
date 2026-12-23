@@ -56,6 +56,21 @@ def _note_refusal(stats, typ, tag, page, status):
         "elapsed_s": round(time.monotonic() - stats["started"], 1),
     }
 
+def _note_townless_ad(stats, items):
+    if stats is None or "townless_location" in stats:
+        return
+    townless = next((it["location"] for it in items if it.get("location")
+                     and not _place_name(it["location"], "city")), None)
+    if townless is not None:
+        stats["townless_location"] = location_shape(townless)
+
+def _log_towns(stats, ads, log):
+    named = sum(1 for ad in ads if ad.get("locality"))
+    log(f"  otodom towns: {named}/{len(ads)} ads name a town")
+    if "townless_location" in stats:
+        log("  otodom location fields of an ad without a town: "
+            + json.dumps(stats["townless_location"], ensure_ascii=False))
+
 def _finish_request_stats(stats, log):
     elapsed = round(time.monotonic() - stats["started"], 1)
     public = {"attempted": stats["attempted"],
@@ -82,6 +97,27 @@ def extract_search_ads(html: str) -> dict:
     data = json.loads(m.group(1))
     return data["props"]["pageProps"]["data"]["searchAds"]
 
+_GEOCODED_LEVEL = {"city": "city_or_village", "district": "district",
+                   "province": "voivodeship"}
+
+def _place_name(location, field):
+    """The address field, or the same level of the ad's reverse geocoding."""
+    named = ((location.get("address") or {}).get(field) or {}).get("name")
+    if named:
+        return named
+    places = (location.get("reverseGeocoding") or {}).get("locations") or []
+    return next((place.get("name") for place in places
+                 if place.get("locationLevel") == _GEOCODED_LEVEL[field]), None)
+
+def location_shape(value):
+    """Field names and location levels only, never the values of an ad."""
+    if isinstance(value, dict):
+        return {key: (inner if key == "locationLevel" else location_shape(inner))
+                for key, inner in value.items() if key != "__typename"}
+    if isinstance(value, list):
+        return [location_shape(inner) for inner in value]
+    return None if value is None else type(value).__name__
+
 def parse_items(items, typ: str, region: str = REGION):
     """Turn raw Otodom ad dicts into normalized listing dicts."""
     expected_estate = _ESTATE_FOR_TYPE.get(typ)
@@ -92,8 +128,9 @@ def parse_items(items, typ: str, region: str = REGION):
         estate = it.get("estate")
         if estate != expected_estate:
             continue
-        loc = (it.get("location") or {}).get("address") or {}
-        province = ((loc.get("province") or {}).get("name") or "")
+        location = it.get("location") or {}
+        loc = location.get("address") or {}
+        province = _place_name(location, "province") or ""
         if province and region_slug(province) != region:
             continue
         price = it.get("totalPrice") or {}
@@ -113,8 +150,8 @@ def parse_items(items, typ: str, region: str = REGION):
             "rooms": otodom_rooms(it.get("roomsNumber")),
             "plot_area": it.get("terrainAreaInSquareMeters"),
             "floor": floor if floor is not None else it.get("floorNumber"),
-            "locality": (loc.get("city") or {}).get("name") if loc.get("city") else None,
-            "district": (loc.get("district") or {}).get("name") if loc.get("district") else None,
+            "locality": _place_name(location, "city"),
+            "district": _place_name(location, "district"),
             "street": (loc.get("street") or {}).get("name") if loc.get("street") else None,
             "is_private": it.get("isPrivateOwner"),
             "market": (it.get("market") or "").lower() or None,
@@ -159,6 +196,7 @@ def _walk(path, typ, tag, max_pages, delay, session, log, seen, out, extra="",
         served_keys.update(coverage.listing_key(
             typ, it.get("slug") or it.get("id")) for it in items)
         parsed = parse_items(items, typ)
+        _note_townless_ad(request_stats, items)
         kept_keys.update(coverage.listing_key(
             typ, a.get("url") or a.get("source_id")) for a in parsed)
         batch = take_unseen(parsed, seen)
@@ -217,6 +255,7 @@ def scrape(max_pages: int = 50, delay: float = 0.7, session=None, log=print,
                 "otodom", typ, row.get("portal_total"), seeds, log=log)
             bands.record_partition(row, seeds, totals_ok)
     finally:
+        _log_towns(request_stats, out, log)
         scrape.last_request_stats = _finish_request_stats(request_stats, log)
     scrape.last_coverage = cov
     return out
