@@ -76,9 +76,13 @@ shards, doubled until a shard is about 120 KB. Each match has:
   history.
 - `s`: a summary with `ti` title, `ty` type, `lc` locality, `ar` area, `rm` rooms,
   `fs` first seen, `p` current or last price, `p0` first observed price, `p0d` its
-  date, `pmax`
-  highest price, `pc` price changes, `rl` relistings, `dl` delisting date, `sd`
+  date, `pmax` highest price, `pc` price changes, `rl` relistings, `dl` delisting date, `sd`
   sold according to RCN, and `src` sources.
+
+`p0`, `p0d`, `pmax` and `pc` describe one offer: the ad whose price is shown, plus the
+ads it replaced (relistings). Other simultaneous offers at a different price are not a
+price change. When the timeline has no price for the shown ad, `p0`, `p0d`, `pmax` and
+`pc` are absent.
 
 Every URL a card has seen is indexed: its own URL, other portals' offers and the
 URLs in its timeline. An old link from before a relisting therefore still finds

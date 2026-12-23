@@ -132,3 +132,37 @@ def test_negotiation_contract():
     result = subprocess.run(["node", "--test", str(ROOT / "tests/negotiation.cjs")],
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def _event(date, kind, price, url):
+    return {"date": date, "kind": kind, "price": price, "url": url}
+
+
+def _change(face, timeline, cheapest=None):
+    summary = build_lookup.summarize(face, {"timeline": timeline, "cheapest": cheapest})
+    return summary.get("p0"), summary["p"], summary.get("pc"), summary.get("p0d")
+
+
+def test_two_offers_at_different_prices_are_not_a_price_change():
+    timeline = [_event("2026-12-01", "listed", 370605, OTODOM), _event("2026-12-01", "listed", 346434, GRATKA)]
+    assert _change({"url": OTODOM, "price": 346434}, timeline, {"url": GRATKA, "price": 346434}) \
+        == (346434, 346434, None, "2026-12-01")
+    later = [_event("2026-11-01", "listed", 300000, OTODOM), _event("2026-12-01", "listed", 320000, GRATKA)]
+    assert _change({"url": GRATKA, "price": 320000}, later) == (320000, 320000, None, "2026-12-01")
+
+
+def test_price_changes_of_another_offer_are_not_counted():
+    timeline = [_event("2026-10-01", "listed", 400000, OTODOM), _event("2026-10-01", "listed", 390000, GRATKA),
+                _event("2026-11-01", "price", 395000, OTODOM), _event("2026-11-02", "price", 380000, GRATKA)]
+    assert _change({"url": GRATKA, "price": 380000}, timeline) == (390000, 380000, 1, "2026-10-01")
+
+
+def test_relisted_offer_keeps_the_price_of_the_ad_it_replaced():
+    timeline = [_event("2026-10-01", "listed", 420000, OLD_OLX), _event("2026-10-01", "listed", 400000, GRATKA),
+                _event("2026-11-01", "relist", 380000, OTODOM)]
+    assert _change({"url": OTODOM, "price": 380000}, timeline) == (400000, 380000, None, "2026-10-01")
+
+
+def test_first_price_is_omitted_when_the_offer_has_no_recorded_price():
+    timeline = [_event("2026-10-01", "listed", 420000, OTODOM)]
+    assert _change({"url": GRATKA, "price": 400000}, timeline) == (None, 400000, None, None)

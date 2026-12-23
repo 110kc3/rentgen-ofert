@@ -25,6 +25,7 @@
 
   function changeLine(summary) {
     const change = RentgenLookup.priceChange(summary);
+    if (summary.p0 == null) return "—";
     if (!change) return "bez zmian";
     const cls = change.abs < 0 ? "down" : "up";
     const sign = change.abs < 0 ? "−" : "+";

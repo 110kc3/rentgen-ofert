@@ -102,7 +102,7 @@ of this push.
   Free-tier split: photos 3.5 GB / 250k Class A, public data 4.5 GB / 250k. At most
   3,000 new photos per run. The `update.yml` step never blocks publication and skips
   itself until configured. Details: [docs/PHOTOS.md](docs/PHOTOS.md).
-- [ ] **14 — Photo bucket (owner action).** Create a private bucket (no public
+- [x] **14 — Photo bucket (owner action).** Create a private bucket (no public
   access, no r2.dev URL) and an API token with object read and write on that bucket
   only. Then set the secrets `R2_PHOTOS_BUCKET`, `R2_PHOTOS_ACCESS_KEY_ID` and
   `R2_PHOTOS_SECRET_ACCESS_KEY`. Done when a scheduled run's log shows "archived" > 0,
@@ -110,8 +110,14 @@ of this push.
   **December 15:** the owner created `rendgen-storage` and extended the existing token
   to it, and the three secrets are set. A live test from the Pi archived 20 Śląskie
   covers in 6 s (71,586 bytes, about 3.6 KB each) and fetched one back with its hash
-  verified. An unauthenticated S3 read is refused (HTTP 400). Remaining: the first
-  scheduled run in CI.
+  verified. An unauthenticated S3 read is refused (HTTP 400).
+  **Closed December 23:** scheduled runs archive photos in CI. Dolnośląskie run
+  [49690565011](https://github.com/110kc3/rentgen-ofert/actions/runs/49690565011)
+  and Małopolskie run
+  [49796030575](https://github.com/110kc3/rentgen-ofert/actions/runs/49796030575)
+  each archived 3,000 photos. Śląskie run
+  [49698272583](https://github.com/110kc3/rentgen-ofert/actions/runs/49698272583)
+  archived 2,998 and reported 18,462,684 bytes for the region.
 
 - [x] **15 — More voivodeships (owner request December 15).** Małopolskie
   (Kraków) and Dolnośląskie (Wrocław) are enabled on the 72-hour rotation. The
@@ -119,10 +125,15 @@ of this push.
   and records a per-region attempt cooldown. The link lookup no longer indexes
   disabled regions' leftover data (it had served Małopolskie's August data).
   Freshness reports "awaiting first publication" for a region without a data branch.
-  Verification pending, all in CI:
-  - Dolnośląskie's cold run and first publication;
-  - Małopolskie's refresh;
-  - both regions appearing on the site and in the lookup.
+  **Verified:** both regions were first published on December 16, Dolnośląskie by run
+  [49690565011](https://github.com/110kc3/rentgen-ofert/actions/runs/49690565011)
+  and Małopolskie by run
+  [49796030575](https://github.com/110kc3/rentgen-ofert/actions/runs/49796030575).
+  On December 23 the live lookup manifest lists both, with 45,307 and 41,293 cards.
+  Later problem: runs 51113902857 (Dolnośląskie) and 51180415617 (Małopolskie) of
+  December 22 reached the 350-minute limit in the geocoding step. The repair is in the
+  December 23 geocoder section below. Dolnośląskie published again on December 23. The
+  Małopolskie data is still from December 19.
 
   Next cohort (eight regions): after seven healthy days of these four, and with
   item 12 done.
@@ -161,7 +172,22 @@ The owner asked for all high and medium bugs of the December 23 bug check.
 - [ ] **Verify in CI:** the `otodom towns:` line of the first run on this code. If it is
   near 0, map the logged location fields in `scraper/otodom.py`. Active ads get their
   town back on that scrape. Ads that ended between October 6 and then stay without one.
-- Not selected: b5, b7 and b9 (low). b5 matters more once Otodom towns return.
+- [x] **b5, b7 and b9 (low, selected later on December 23).** The geocoder no longer
+  receives the word `ul.`, so these streets also use the points that are already cached.
+  In the Śląskie cache of December 23, 3,861 of 3,895 streets with `ul` had no street
+  point. The lookup compares prices only within one offer and the ads it replaced
+  ([docs/LOOKUP.md](docs/LOOKUP.md)). A photo download that breaks in the middle counts
+  as one failure and no longer stops the archive run.
+
+## Completed — 2026-12-23 locked dependencies and queue status
+
+- [x] **rentgen-ofert-3.** Workflows and the Pi install `scraper/requirements-lock.txt`.
+  `tests/test_requirements_lock.py` checks it against the ranges for both Python versions.
+  Open advisories: Pillow 13.0.0 has GHSA-rr9w-vmjp-9cg9 without a fixed version
+  (`ImageMath` only, which this code does not use). On the Pi, soupsieve 2.10 has three
+  advisories; the fix needs Python 3.11.5. The workflows use the repaired 4.1.6.
+- [x] **rentgen-ofert-4.** The build command in AGENTS.md works, and items 14 and 15 are
+  closed with their runs.
 
 ## Completed — 2026-12-23 fast photo deduplication
 

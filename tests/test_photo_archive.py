@@ -5,6 +5,7 @@ import io
 import json
 
 import pytest
+import urllib3
 from PIL import Image
 
 from scraper.payload import pack_rows, shard_of
@@ -163,3 +164,24 @@ def test_fetch_checks_the_thumbnail_hash(data_dir, tmp_path):
     bucket.objects[key] = b"damaged"
     with pytest.raises(ValueError, match="damaged"):
         photos.fetch(bucket, "slaskie", cache_file, "https://a/1", tmp_path / "out.webp")
+
+
+@pytest.mark.parametrize("error", [urllib3.exceptions.ProtocolError("connection broken"),
+                                   urllib3.exceptions.DecodeError("bad gzip")])
+def test_broken_photo_body_does_not_stop_the_run(data_dir, tmp_path, error):
+    class BrokenBody(FakeResponse):
+        def __init__(self):
+            super().__init__(b"")
+            self.raw.read = self.fail
+
+        def fail(self, size, decode_content=True):
+            raise error
+
+    class PartlyBrokenSession(FakeSession):
+        def get(self, url, **kwargs):
+            return BrokenBody() if url == "https://img/1.jpg" else super().get(url, **kwargs)
+
+    session = PartlyBrokenSession({"https://img/2.jpg": _jpeg(), "https://img/4.jpg": _jpeg()})
+    report = photos.run(FakeBucket(), data_dir, tmp_path / "c.json.gz", "slaskie", session=session, now=NOW,
+                        log=lambda line: None)
+    assert report["failed"] == 1 and report["archived"] == 2

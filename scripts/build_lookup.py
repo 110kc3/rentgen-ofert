@@ -62,18 +62,58 @@ def card_urls(face, detail):
     return [url for url in urls if isinstance(url, str) and url]
 
 
-def observed_prices(face, detail):
-    timeline = [e for e in detail.get("timeline") or []
-                if isinstance(e, dict) and e.get("kind") in ("listed", "relist", "price")
-                and isinstance(e.get("price"), (int, float))]
-    if timeline:
-        return [(e.get("date"), e["price"]) for e in sorted(timeline, key=lambda e: e.get("date") or "")]
+def offer_events(detail):
+    events = [e for e in detail.get("timeline") or []
+              if isinstance(e, dict) and e.get("kind") in ("listed", "relist", "price")]
+    return sorted(events, key=lambda e: e.get("date") or "")
+
+
+def has_price(event):
+    return isinstance(event.get("price"), (int, float))
+
+
+def displayed_offer_url(face, detail, events):
+    priced_urls = [e.get("url") for e in events if has_price(e)]
+    cheapest = detail.get("cheapest") if isinstance(detail.get("cheapest"), dict) else {}
+    preferred = [url for url in (cheapest.get("url"), face.get("url")) if url in priced_urls]
+    if preferred:
+        return preferred[0]
+    return priced_urls[-1] if priced_urls and face.get("price") is None else None
+
+
+def replaced_offer_url(events, relist):
+    last_prices = {}
+    for event in events[:events.index(relist)]:
+        if has_price(event):
+            last_prices[event.get("url")] = event["price"]
+    return min(last_prices, key=last_prices.get, default=None)
+
+
+def same_offer_events(face, detail):
+    events = offer_events(detail)
+    url = displayed_offer_url(face, detail, events)
+    chain = []
+    while events:
+        own = [e for e in events if e.get("url") == url]
+        chain = own + chain
+        relist = next((e for e in own if e.get("kind") == "relist"), None)
+        if relist is None:
+            break
+        url = replaced_offer_url(events, relist)
+        events = events[:events.index(relist)]
+    return chain
+
+
+def observed_prices(face, detail, events):
+    if any(map(has_price, offer_events(detail))):
+        return [(e.get("date"), e["price"]) for e in events if has_price(e)]
     return [(p.get("date"), p["price"]) for p in face.get("price_history") or []
             if isinstance(p, dict) and isinstance(p.get("price"), (int, float))]
 
 
 def summarize(face, detail):
-    observed = observed_prices(face, detail)
+    offer_history = same_offer_events(face, detail)
+    observed = observed_prices(face, detail, offer_history)
     prices = [price for _, price in observed]
     timeline = [e for e in detail.get("timeline") or [] if isinstance(e, dict)]
     relists = sum(1 for e in timeline if e.get("kind") == "relist")
@@ -88,7 +128,7 @@ def summarize(face, detail):
         "p0": prices[0] if prices else None,
         "p0d": observed[0][0] if observed else None,
         "pmax": max(prices) if prices else None,
-        "pc": sum(1 for e in timeline if e.get("kind") == "price") or None,
+        "pc": sum(1 for e in offer_history if e.get("kind") == "price") or None,
         "rl": relists or (1 if face.get("relisted") else None),
         "dl": face.get("delisted"),
         "sd": True if face.get("sold") else None,

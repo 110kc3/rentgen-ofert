@@ -22,6 +22,7 @@ import json
 import math
 import os
 import pathlib
+import re
 import time
 from collections import Counter
 
@@ -33,6 +34,7 @@ DELAY = 0.15
 MAX_CONSECUTIVE_FAILURES = 5
 CONTROL_TOWN = "Warszawa"
 BUDGET_S = 600
+STREET_WORD = re.compile(r"^\s*(?:ul\.\s*|ul\s+|ulica\s+)", re.IGNORECASE)
 
 _A = 6378137.0
 _F = 1 / 298.257222101
@@ -78,6 +80,9 @@ def save(path, cache):
     tmp.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")),
                    encoding="utf-8")
     os.replace(tmp, p)
+
+def street_name(value):
+    return STREET_WORD.sub("", value or "").strip()
 
 def _key(locality, street=None, teryt_prefix=None):
     k = _fold(locality)
@@ -199,7 +204,7 @@ def attach(listings, cache, session, today=None, max_new=500, delay=DELAY,
             continue
         towns[_key(loc, teryt_prefix=teryt_prefix)] += 1
         raw.setdefault(_key(loc, teryt_prefix=teryt_prefix), (loc, None))
-        st = (l.get("street") or "").strip()
+        st = street_name(l.get("street"))
         if st and _fold(st):
             k = _key(loc, st, teryt_prefix)
             streets[k] += 1
@@ -217,7 +222,7 @@ def attach(listings, cache, session, today=None, max_new=500, delay=DELAY,
         loc = (l.get("locality") or "").strip()
         if not loc:
             continue
-        st = (l.get("street") or "").strip()
+        st = street_name(l.get("street"))
         hit = None
         if st:
             hit = cache.get(_key(loc, st, teryt_prefix))

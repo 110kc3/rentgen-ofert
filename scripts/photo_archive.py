@@ -23,6 +23,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 import requests
+import urllib3
 from PIL import Image
 
 from scraper import photomatch, regions
@@ -39,6 +40,8 @@ DEADLINE_MINUTES = 20
 PLACEHOLDER = re.compile(r"no-photo|placeholder|brak-zdjecia", re.IGNORECASE)
 OTODOM_SIZE = re.compile(r";s=\d+x\d+$")
 USAGE_KEY = "_budget/photos-usage.json"
+PHOTO_ERRORS = (OSError, ValueError, RuntimeError, requests.RequestException,
+                urllib3.exceptions.HTTPError, Image.DecompressionBombError)
 ENVIRONMENT = ("R2_ENDPOINT", "R2_PHOTOS_BUCKET", "R2_PHOTOS_ACCESS_KEY_ID", "R2_PHOTOS_SECRET_ACCESS_KEY")
 
 
@@ -186,7 +189,7 @@ def run(bucket, data_dir, cache_file, region, *, session=None, now=None, limit=M
             for future in concurrent.futures.as_completed(futures):
                 try:
                     entry = future.result()
-                except (OSError, ValueError, requests.RequestException, RuntimeError, Image.DecompressionBombError):
+                except PHOTO_ERRORS:
                     failures += 1
                     continue
                 if entry is None:

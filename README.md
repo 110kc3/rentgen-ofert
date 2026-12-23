@@ -24,7 +24,8 @@ address, without retries, and counts failed attempts towards `RENTGEN_GEO_MAX`
 continues; if not, geocoding stops. It also stops after `RENTGEN_GEO_BUDGET_MIN`
 minutes (default 10), and logs the reason. Failed requests and answers without a
 `results` field are not cached, so the next run asks again. Listings without a cached location
-publish without coordinates.
+publish without coordinates. The word `ul.` or `ulica` is removed from a street before the lookup,
+because the geocoder rarely finds a street with it.
 
 Every publication records how many ads of each source name their town
 (`meta.towns`). The validator warns below 80%. It refuses publication only when a
@@ -33,9 +34,15 @@ source that had at least 80% in the previous publication falls below 50%.
 ## Quick Start
 
 ```bash
-.venv/bin/pip install -r scraper/requirements-test.txt
+.venv/bin/pip install -r scraper/requirements-lock.txt
 .venv/bin/pytest -q
 ```
+
+`scraper/requirements.txt` and `scraper/requirements-test.txt` give the permitted ranges.
+`scraper/requirements-lock.txt` gives the exact versions that every workflow (Python 3.12)
+and the Pi (Python 3.11.2) install. To update it, install the ranges in a new virtual
+environment, run the suite, and copy the versions from `pip freeze`. Two versions of
+`soupsieve` are listed because 3.0.2 and later need Python 3.11.5.
 
 The test suite is offline. A local preview needs scraped data first; the scraper
 contacts the live portals (limit it with `RENTGEN_MAX_PAGES` and `RENTGEN_DELAY`;

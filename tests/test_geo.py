@@ -259,3 +259,20 @@ def test_response_without_results_is_not_a_cached_miss():
     cache = {}
     geo.attach([_listing()], cache, ErrorBody(), today=TODAY, delay=0, teryt_prefix="24")
     assert cache == {}
+
+@pytest.mark.parametrize("street", ["ul. Polna", "ul.Polna", "UL Polna", "ulica Polna", "Polna"])
+def test_street_word_is_not_sent_to_the_geocoder(street):
+    session = FakeSession()
+    listing = _listing(street=street)
+    geo.attach([listing], {}, session, today=TODAY, delay=0, teryt_prefix="24")
+    assert session.calls == ["Gliwice", "Gliwice, Polna"]
+    assert listing["llp"] == "s"
+
+def test_street_word_reuses_the_cached_street_and_keeps_similar_names():
+    session = FakeSession()
+    cache = {}
+    geo.attach([_listing(street="Polna")], cache, session, today=TODAY, delay=0, teryt_prefix="24")
+    session.calls.clear()
+    geo.attach([_listing(street="ul. Polna")], cache, session, today=TODAY, delay=0, teryt_prefix="24")
+    assert session.calls == []
+    assert geo.street_name("Ulanowska") == "Ulanowska"

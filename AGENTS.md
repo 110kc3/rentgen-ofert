@@ -13,9 +13,10 @@ Read [TODO.md](TODO.md) and [README.md](README.md) before changing implementatio
 
 ## Commands
 
-- Runtime: Python 3.11 (`.venv`).
+- Runtime: Python 3.11 (`.venv`), installed from `scraper/requirements-lock.txt`.
 - Test: `.venv/bin/pytest -q`.
-- Build / static site: `python3 -m site.build` (or project-specific pipeline).
+- Build static pages: `node scripts/update-summary.mjs` (needs `site/data/`; see README.md).
+  It rewrites tracked files in `site/`; do not commit that output.
 - Link lookup index: `python -m scripts.build_lookup`; extension package:
   `python -m scripts.package_extension` (`extension/lookup.js` must equal `site/lookup.js`).
 - R2 storage: `python -m scripts.remote_storage usage|status|publish|activate` with the
