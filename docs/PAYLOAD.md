@@ -27,7 +27,8 @@ manifest's shard count. The archive face index contains delisting/sold banners
 and timeline/photo counts; opening its details fetches `a/NN.json`, keyed by
 `detail_key`. The key hashes the complete archived record, with an occurrence
 suffix for identical records. Histories sharing a URL remain separate. No old
-history is merged, split or remapped by this wire-format change.
+history is merged, split or remapped by this wire-format change. The private
+history file has its own format: [HISTORY_FORMAT.md](HISTORY_FORMAT.md).
 
 Archive entry does not download `a/` files. Detail requests are shared per shard,
 with separate current/archive caches. Failed requests or missing records leave

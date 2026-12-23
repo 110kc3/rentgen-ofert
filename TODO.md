@@ -1,6 +1,6 @@
 # Current queue — rentgen-ofert
 
-Updated 2026-12-14. This file owns accepted work and the next-session handoff.
+Updated 2026-12-23. This file owns accepted work and the next-session handoff.
 [Development history](docs/HISTORY.md) preserves the former diary and unselected
 ideas. [POLAND_ROLLOUT.md](POLAND_ROLLOUT.md) owns expansion and capacity gates;
 its historical task lists do not authorize additional work.
@@ -137,6 +137,31 @@ of this push.
 - November 14 triage items 6 (B2/B3 history and delisting date; B3 changes
   behaviour that existing tests encode) and 9 (demo dataset, diagram, case
   study, features).
+
+## Completed — 2026-12-23 bug-check repairs
+
+The owner asked for all high and medium bugs of the December 23 bug check.
+
+- [x] **b1 — Otodom towns and districts (cause not confirmed live).** Ads first seen
+  since October 6 have no town. The parser now also reads the town, district and
+  voivodeship from the ad's `reverseGeocoding`, which the older fixture already
+  carried. Otodom refused the Pi (HTTP 403 on one request), so the current payload
+  was not seen. Each scrape logs `otodom towns: N/M` and, for an ad without a town,
+  the field names of its location without values.
+- [x] **Town gate.** Rule: [README.md](README.md). The first publication only warns.
+- [x] **b2 — Sales.** A deed dated before the first sighting is never the sale.
+- [x] **b3 — Timelines.** One archived event per ad URL until the ad is live again.
+- [x] **b4 — History size.** Schema 2 halves the Śląskie file (70.1 to 35.8 MB) with a
+  proven lossless round trip, and the validator warns at 85 MB. Format, proof and
+  rollback: [docs/HISTORY_FORMAT.md](docs/HISTORY_FORMAT.md).
+- [x] **b6 — Relisted.** Same-size neighbours set only `also_listed`. In the Śląskie
+  data of December 23, 4,889 of 7,625 relisted cards came from that rule.
+- [x] **b8 — Geocoder.** Addresses that always fail no longer stop the others, a real
+  outage still stops the run, and an answer without `results` is not cached.
+- [ ] **Verify in CI:** the `otodom towns:` line of the first run on this code. If it is
+  near 0, map the logged location fields in `scraper/otodom.py`. Active ads get their
+  town back on that scrape. Ads that ended between October 6 and then stay without one.
+- Not selected: b5, b7 and b9 (low). b5 matters more once Otodom towns return.
 
 ## Completed — 2026-12-23 geocoder outage no longer blocks publication
 

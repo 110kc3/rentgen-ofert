@@ -1,5 +1,7 @@
 """History lifecycle: url-fallback matching, archived ingestion, delist sweep,
 timeline and archive building. Offline — no network."""
+import datetime as dt
+import json
 import threading
 import time
 import pytest
@@ -346,3 +348,75 @@ def test_missing_overrides_file_is_empty(tmp_path):
 def test_repository_overrides_file_is_valid():
     from scraper import overrides
     assert isinstance(overrides.load(), dict)
+
+def test_repeated_archive_harvests_keep_the_price_history():
+    records = []
+    ad = dict(url="https://x.nieruchomosci-online.pl/1.html", source="nieruchomosci-online")
+    for day in range(1, 8):
+        history.update([_prop(price=400000 - day * 1000, **ad)], records, f"2026-06-0{day}")
+    for week in range(30):
+        date = (dt.date(2026, 6, 10) + dt.timedelta(weeks=week)).isoformat()
+        history.observe_archived([_prop(price=393000, **ad)], records, date)
+    events = history.build_archive(records)[0]["timeline"]
+    assert [e["kind"] for e in events] == ["listed"] + ["price"] * 6 + ["archived", "delisted"]
+    assert events[-2]["date"] == "2026-06-10"
+
+def test_second_archiving_after_a_return_is_a_new_event():
+    records = []
+    history.update([_prop()], records, "2026-06-01")
+    history.observe_archived([_prop()], records, "2026-06-02")
+    history.update([_prop()], records, "2026-06-03")
+    history.observe_archived([_prop()], records, "2026-06-04")
+    history.observe_archived([_prop()], records, "2026-06-05")
+    dates = [e["date"] for e in history.timeline(records[0]) if e["kind"] == "archived"]
+    assert dates == ["2026-06-02", "2026-06-04"]
+
+UNEVEN_OBSERVATIONS = [
+    {"date": "2026-06-01", "price": 300000, "url": "a", "source": "otodom"},
+    {"date": "2026-06-01", "price": 310000, "url": "b", "source": "olx"},
+    {"date": "2026-06-04", "price": 300000, "url": "a", "source": "otodom"},
+    {"date": "2026-06-04", "price": 310000, "url": "b", "source": "olx"},
+    {"date": "2026-06-05", "price": 310000, "url": "b", "source": "olx"},
+    {"date": "2026-06-05", "price": 300000, "url": "a", "source": "otodom"},
+    {"date": "2026-06-07", "price": 300000.0, "url": "a", "source": "otodom"},
+    {"date": "2026-06-02", "price": None, "url": None, "source": "olx", "status": "archived"},
+    {"date": "2026-06-02", "price": None, "url": None, "source": "olx", "status": None},
+]
+
+def _uneven_records():
+    return [{"type": "flat", "observations": [dict(o) for o in UNEVEN_OBSERVATIONS]},
+            {"type": "house", "observations": []}, {"type": "flat"},
+            {"type": "flat", "observations": [{"price": 1, "url": "c"}]},
+            {"type": "flat", "observations": [{"date": None, "price": 1, "url": "d"}]}]
+
+@pytest.mark.parametrize("name", ["history.json", "history.json.gz"])
+@pytest.mark.parametrize("schema", [1, 2])
+def test_history_formats_round_trip_exactly(tmp_path, name, schema):
+    records = _uneven_records()
+    path = tmp_path / name
+    history.save(path, records, schema=schema)
+    canonical = lambda value: json.dumps(value, sort_keys=True)
+    assert canonical(history.load(path)) == canonical(_uneven_records())
+    assert canonical(records) == canonical(_uneven_records())
+
+def test_unchanged_daily_observations_share_one_run():
+    days = ["2026-06-01", "2026-06-04", "2026-06-07"]
+    records = [{"observations": [{"date": d, "price": 1, "url": "a"} for d in days]}]
+    assert history.observed_days(records) == days
+    packed = history.pack_record(records[0], {d: n for n, d in enumerate(days)})
+    assert packed["observed"]["runs"] == [[0, 3, [0]]]
+
+def test_rollback_setting_writes_the_legacy_list(tmp_path, monkeypatch):
+    path = tmp_path / "history.json"
+    monkeypatch.setenv("RENTGEN_HISTORY_SCHEMA", "1")
+    history.save(path, _uneven_records())
+    assert json.loads(path.read_text()) == _uneven_records()
+    monkeypatch.setenv("RENTGEN_HISTORY_SCHEMA", "")
+    history.save(path, _uneven_records())
+    assert json.loads(path.read_text())["schema"] == 2
+
+def test_unknown_history_format_is_refused(tmp_path):
+    path = tmp_path / "history.json"
+    path.write_text('{"schema": 3, "days": [], "records": []}')
+    with pytest.raises(history.HistoryFormatError):
+        history.load(path)

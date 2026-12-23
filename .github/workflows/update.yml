@@ -166,6 +166,7 @@ jobs:
           # in CI. The default lives in one place now; the run's `coverage`
           # block reports whether it still binds.
           RENTGEN_DELAY: "0.7"
+          RENTGEN_HISTORY_SCHEMA: ${{ vars.RENTGEN_HISTORY_SCHEMA }}
           RENTGEN_RCN: ${{ github.event.inputs.rcn || '1' }}
           RENTGEN_NOL_ARCHIVE: ${{ github.event.inputs.nol_archive || 'auto' }}
         run: python -u -m scraper.main   # -u: unbuffered logs, visible while running

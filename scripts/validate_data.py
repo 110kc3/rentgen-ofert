@@ -33,6 +33,9 @@ SOURCE_HEALTH_VALUES = frozenset({"healthy", "partial", "blocked", "unknown"})
 UNAVAILABLE_SOURCE_STATUSES = frozenset({"blocked", "unknown"})
 SOURCE_VOLUME_BASELINE = 100
 SOURCE_DECLINE_WARNING_RATIO = 0.8
+TOWN_SHARE_HEALTHY = 0.8
+TOWN_SHARE_COLLAPSED = 0.5
+HISTORY_SIZE_WARNING_BYTES = 85_000_000
 
 def _read_json(path: pathlib.Path):
     try:
@@ -189,6 +192,40 @@ def validate_source_continuity(current_sources: dict, previous_meta=None,
             "(use --allow-source-regression only for an intentional reset)"
         )
     return result
+
+def _town_share(towns, source):
+    counts = (towns or {}).get(source) or {}
+    current = counts.get("current") or 0
+    return counts["with_town"] / current if current >= SOURCE_VOLUME_BASELINE else None
+
+def validate_town_share(meta, previous_meta=None, *, allow_regression=False) -> dict:
+    """Reject a source that stops naming towns; report one that never recovered.
+
+    Shares describe the ads of this scrape, not older cards. Only a source that
+    was healthy in the previous publication can block, so a source that is
+    already without towns, or metadata without shares, gives a warning at most.
+    """
+    towns = meta.get("towns")
+    _require(towns is None or isinstance(towns, dict), "meta.towns must be an object")
+    previous = (previous_meta or {}).get("towns")
+    low = {}
+    for source, counts in sorted((towns or {}).items()):
+        _require(isinstance(counts, dict) and type(counts.get("current")) is int
+                 and type(counts.get("with_town")) is int
+                 and 0 <= counts["with_town"] <= counts["current"],
+                 f"meta.towns.{source} has invalid counts")
+        share = _town_share(towns, source)
+        if share is None or share >= TOWN_SHARE_HEALTHY:
+            continue
+        low[source] = share
+        before = _town_share(previous, source)
+        _require(allow_regression or share >= TOWN_SHARE_COLLAPSED
+                 or before is None or before < TOWN_SHARE_HEALTHY,
+                 f"{source} ads with a town fell from {before or 0:.0%} to {share:.0%}")
+    return low
+
+def _town_warning(low):
+    return "; ".join(f"{source} {share:.0%}" for source, share in low.items())
 
 def validate_rcn(meta, stats, previous=None):
     """Fail closed on lost RCN evidence, independently of portal overrides."""
@@ -553,9 +590,17 @@ def validate_data_dir(data_dir, *, previous_meta=None,
         previous_meta,
         allow_regression=allow_source_regression,
     )
+    summary["low_town_share"] = validate_town_share(
+        meta, previous_meta, allow_regression=allow_source_regression)
+    summary["history_bytes"] = (history_path.stat().st_size
+                                if history_path.exists() else 0)
     summary["rcn_health"] = validate_rcn(
         meta, parsed.get(root / "rcnstats.json"), previous_meta)
     return summary
+
+def _history_size_warning(size):
+    return (f"history.json.gz is {size / 1e6:.1f} MB; GitHub rejects files above "
+            "100 MB (docs/HISTORY_FORMAT.md)")
 
 def github_summary(summary: dict) -> str:
     lines = [
@@ -628,6 +673,11 @@ def github_summary(summary: dict) -> str:
             lines.extend(["", "**Source decline warning:** "
                           + "; ".join(_source_decline(d) for d in declines)
                           + " (below 80% of the previous publication)."])
+    if summary.get("low_town_share"):
+        lines.extend(["", "**Town warning:** ads that name a town: "
+                      + _town_warning(summary["low_town_share"]) + "."])
+    if summary.get("history_bytes", 0) >= HISTORY_SIZE_WARNING_BYTES:
+        lines.extend(["", _history_size_warning(summary["history_bytes"])])
     lines.extend(["", "| Phase | Time |", "|---|---:|"])
     for name, seconds in summary["runtime"]["phases"].items():
         lines.append(f"| {name} | {float(seconds):.1f}s |")
@@ -691,6 +741,12 @@ def main(argv=None) -> int:
         print(f"::error::{exc}", file=sys.stderr)
         return 1
 
+    if summary["low_town_share"]:
+        print("::warning::Ads that name a town: "
+              + _town_warning(summary["low_town_share"]), file=sys.stderr)
+    if summary["history_bytes"] >= HISTORY_SIZE_WARNING_BYTES:
+        print("::warning::" + _history_size_warning(summary["history_bytes"]),
+              file=sys.stderr)
     regressions = summary["continuity"]["regressions"]
     if regressions:
         transitions = "; ".join(

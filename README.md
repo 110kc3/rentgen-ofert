@@ -19,10 +19,16 @@ cadence, so a silent freeze shows as a red run instead of green no-op updates.
 
 Map coordinates are best effort. Geocoding asks the GUGiK UUG service once per
 address, without retries, and counts failed attempts towards `RENTGEN_GEO_MAX`
-(default 500). It stops after five consecutive failures or
-`RENTGEN_GEO_BUDGET_MIN` minutes (default 10) and logs the reason. Failed requests
-are not cached, so the next run asks again. Listings without a cached location
+(default 500). After five consecutive failures it asks for one control town
+(Warszawa). If the service finds it, only the addresses were bad and the run
+continues; if not, geocoding stops. It also stops after `RENTGEN_GEO_BUDGET_MIN`
+minutes (default 10), and logs the reason. Failed requests and answers without a
+`results` field are not cached, so the next run asks again. Listings without a cached location
 publish without coordinates.
+
+Every publication records how many ads of each source name their town
+(`meta.towns`). The validator warns below 80%. It refuses publication only when a
+source that had at least 80% in the previous publication falls below 50%.
 
 ## Quick Start
 

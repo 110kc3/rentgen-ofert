@@ -18,9 +18,13 @@ spawn a fresh record every run). A property whose photos we've seen before
 under a *different* URL is flagged as relisted, and its earlier prices are
 surfaced. History only grows forward (we can't see listings removed before the
 tool first ran) — the RCN sale matcher fills in the deeper past.
+
+On disk, schema 2 stores each record's observations as runs of days (see
+docs/HISTORY_FORMAT.md); in memory they are always the plain list above.
 """
 from __future__ import annotations
 
+import datetime as dt
 import gzip
 import json
 import os
@@ -35,8 +39,75 @@ MAX_PHOTO_URLS = 8
 SNAPSHOT_FIELDS = ("title", "image", "locality", "district", "street",
                    "rooms", "floor", "plot_area", "url", "source", "price")
 
+HISTORY_SCHEMA = 2
+LEGACY_HISTORY_SCHEMA = 1
+
+class HistoryFormatError(ValueError):
+    pass
+
 def _bucket(typ, area):
     return (typ, int(round(area))) if area is not None else (typ, None)
+
+def observed_days(records) -> list:
+    return sorted({o["date"] for r in records for o in r.get("observations") or []
+                   if isinstance(o.get("date"), str)})
+
+def pack_observations(observations, day_numbers):
+    """Runs of [first day number, day count, offer positions], or None when an
+    observation has no usable date. Equal offers on successive days share a run."""
+    offers, positions, groups = [], {}, []
+    for observation in observations:
+        number = day_numbers.get(observation.get("date"))
+        if number is None:
+            return None
+        offer = {k: v for k, v in observation.items() if k != "date"}
+        identity = repr(offer)
+        position = positions.get(identity)
+        if position is None:
+            position = positions[identity] = len(offers)
+            offers.append(offer)
+        if groups and groups[-1][0] == number:
+            groups[-1][1].append(position)
+        else:
+            groups.append((number, [position]))
+    runs = []
+    for number, seen in groups:
+        if runs and number == runs[-1][0] + runs[-1][1] and runs[-1][2] == seen:
+            runs[-1][1] += 1
+        else:
+            runs.append([number, 1, seen])
+    return {"offers": offers, "runs": runs}
+
+def unpack_observations(observed, days):
+    offers = observed["offers"]
+    return [{"date": days[number], **offers[position]}
+            for first, count, seen in observed["runs"]
+            for number in range(first, first + count)
+            for position in seen]
+
+def pack_record(record, day_numbers):
+    if not isinstance(record.get("observations"), list):
+        return record
+    observed = pack_observations(record["observations"], day_numbers)
+    if observed is None:
+        return record
+    packed = {k: v for k, v in record.items() if k != "observations"}
+    packed["observed"] = observed
+    return packed
+
+def unpack_record(record, days):
+    if "observed" not in record:
+        return record
+    unpacked = {k: v for k, v in record.items() if k != "observed"}
+    unpacked["observations"] = unpack_observations(record["observed"], days)
+    return unpacked
+
+def _records_from(document):
+    if isinstance(document, list):
+        return document
+    if not isinstance(document, dict) or document.get("schema") != HISTORY_SCHEMA:
+        raise HistoryFormatError("unsupported history format")
+    return [unpack_record(record, document["days"]) for record in document["records"]]
 
 def load(path) -> list:
     """Missing store = fresh start; a CORRUPT store must fail loudly.
@@ -45,29 +116,45 @@ def load(path) -> list:
     then save() would overwrite months of accumulated lifecycle data — recover
     the committed file (it lives on the `data` branch) instead.
 
-    A ``.gz`` path is read gzipped (the store is ~10x smaller that way and only
-    the pipeline ever reads it). A plain-JSON sibling left over from before the
-    gzip switch is picked up once as a fallback."""
+    Both the legacy record list and schema 2 are read. A ``.gz`` path is read
+    gzipped; a plain-JSON sibling left over from before the gzip switch is
+    picked up once as a fallback."""
     p = pathlib.Path(path)
     try:
         if p.suffix == ".gz":
             try:
                 with gzip.open(p, "rt", encoding="utf-8") as f:
-                    return json.load(f)
+                    document = json.load(f)
             except FileNotFoundError:
                 legacy = p.with_name(p.name[:-3])
-                return json.loads(legacy.read_text(encoding="utf-8"))
-        return json.loads(p.read_text(encoding="utf-8"))
+                document = json.loads(legacy.read_text(encoding="utf-8"))
+        else:
+            document = json.loads(p.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return []
+    return _records_from(document)
 
-def save(path, records):
+def _history_text(records, schema):
+    if schema == LEGACY_HISTORY_SCHEMA:
+        return json.dumps(records, ensure_ascii=False, indent=0)
+    if schema != HISTORY_SCHEMA:
+        raise HistoryFormatError(f"cannot write history schema {schema}")
+    days = observed_days(records)
+    day_numbers = {day: number for number, day in enumerate(days)}
+    return json.dumps(
+        {"schema": HISTORY_SCHEMA, "days": days,
+         "records": [pack_record(record, day_numbers) for record in records]},
+        ensure_ascii=False, separators=(",", ":"))
+
+def save(path, records, schema=None):
     """Atomic write (temp file + rename): the store is tens of MB and a run
     killed mid-write must not leave a truncated file behind. `.gz` paths are
-    written gzipped."""
+    written gzipped. ``RENTGEN_HISTORY_SCHEMA=1`` writes the legacy list."""
+    if schema is None:
+        schema = int(os.environ.get("RENTGEN_HISTORY_SCHEMA") or HISTORY_SCHEMA)
     p = pathlib.Path(path)
     tmp = p.with_name(p.name + ".tmp")
-    payload = json.dumps(records, ensure_ascii=False, indent=0)
+    payload = _history_text(records, schema)
     if p.suffix == ".gz":
         with gzip.open(tmp, "wt", encoding="utf-8") as f:
             f.write(payload)
@@ -343,12 +430,16 @@ def timeline(rec, max_events: int = 24) -> list:
         live_dates.setdefault(o.get("url"), set()).add(o.get("date"))
     seen_urls = set()
     last_price = {}
+    archived_urls = set()
     for o in sorted(rec.get("observations") or [], key=lambda o: o.get("date") or ""):
         url, price, date = o.get("url"), o.get("price"), o.get("date")
         if o.get("status") == "archived":
-            events.append({"date": date, "kind": "archived", "source": o.get("source"),
-                           "url": url})
+            if url not in archived_urls:
+                archived_urls.add(url)
+                events.append({"date": date, "kind": "archived", "source": o.get("source"),
+                               "url": url})
             continue
+        archived_urls.discard(url)
         if url not in seen_urls:
             seen_urls.add(url)
             if len(seen_urls) == 1:

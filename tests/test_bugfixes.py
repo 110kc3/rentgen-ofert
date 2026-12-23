@@ -105,14 +105,15 @@ def test_history_load_missing_ok_corrupt_raises(tmp_path):
 def test_history_save_is_atomic(tmp_path):
     path = tmp_path / "history.json"
     history.save(path, [{"a": 1}])
-    assert json.loads(path.read_text(encoding="utf-8")) == [{"a": 1}]
+    assert json.loads(path.read_text(encoding="utf-8"))["records"] == [{"a": 1}]
+    assert history.load(path) == [{"a": 1}]
     assert not path.with_name(path.name + ".tmp").exists()
 
 def test_history_gzip_roundtrip_and_legacy_fallback(tmp_path):
     gz = tmp_path / "history.json.gz"
     history.save(gz, [{"a": "ł"}])
     with gzip.open(gz, "rt", encoding="utf-8") as f:
-        assert json.load(f) == [{"a": "ł"}]
+        assert json.load(f)["records"] == [{"a": "ł"}]
     assert history.load(gz) == [{"a": "ł"}]
     legacy_dir = tmp_path / "legacy"
     legacy_dir.mkdir()

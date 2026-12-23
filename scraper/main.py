@@ -45,6 +45,9 @@ Environment overrides (optional):
                         days after completed archive cycle (default 7)
     RENTGEN_NOL_ARCHIVE_BUDGET_MIN
                         maintenance minutes after current stock (default 15)
+    RENTGEN_HISTORY_SCHEMA
+                        1 writes the history file in the older format, for a
+                        rollback (default 2; see docs/HISTORY_FORMAT.md)
 """
 from __future__ import annotations
 
@@ -364,6 +367,7 @@ def run() -> int:
         "sold_confirmed": sum(1 for a in archive if a.get("sold")),
         "health": cov_summary["status"],
         "coverage": cov_summary,
+        "towns": coverage.towns_by_source(raw),
         "photos": photo_stats,
         "runtime": {"seconds": phase_seconds["total"],
                     "phases": phase_seconds},

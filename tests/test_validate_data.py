@@ -575,3 +575,37 @@ def test_run_summary_accepts_legacy_archive_metadata(tmp_path):
     markdown = validate_data.github_summary(summary)
     assert 'cached; recorded refresh 2026-09-24' in markdown
     assert 'HTTP 429' not in markdown and 'cycle complete' not in markdown
+
+def _with_towns(root, named, current=1000):
+    meta = _meta(root)
+    meta["towns"] = {"otodom": {"current": current, "with_town": named}}
+    (root / "meta.json").write_text(json.dumps(meta))
+    return meta
+
+def test_source_that_stops_naming_towns_blocks_publication(tmp_path):
+    root = _dataset(tmp_path)
+    previous = _with_towns(root, 990)
+    _with_towns(root, 0)
+    with pytest.raises(validate_data.DataValidationError, match="otodom ads with a town fell"):
+        validate_data.validate_data_dir(root, previous_meta=previous)
+    result = validate_data.validate_data_dir(root, previous_meta=previous,
+                                             allow_source_regression=True)
+    assert result["low_town_share"] == {"otodom": 0}
+
+@pytest.mark.parametrize("previous_named", [None, 0, 500])
+def test_source_already_without_towns_only_warns(tmp_path, capsys, previous_named):
+    root = _dataset(tmp_path / "data")
+    previous = _meta(root) if previous_named is None else _with_towns(root, previous_named)
+    previous_path = tmp_path / "previous.json"
+    previous_path.write_text(json.dumps(previous))
+    _with_towns(root, 0)
+    assert validate_data.main([str(root), "--previous-meta", str(previous_path)]) == 0
+    assert "::warning::Ads that name a town: otodom 0%" in capsys.readouterr().err
+
+def test_large_history_file_warns_before_the_github_limit(tmp_path, capsys, monkeypatch):
+    root = _dataset(tmp_path)
+    assert validate_data.main([str(root)]) == 0
+    assert "history.json.gz is" not in capsys.readouterr().err
+    monkeypatch.setattr(validate_data, "HISTORY_SIZE_WARNING_BYTES", 1)
+    assert validate_data.main([str(root)]) == 0
+    assert "GitHub rejects files above 100 MB" in capsys.readouterr().err
