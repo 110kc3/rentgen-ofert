@@ -31,6 +31,7 @@ from .uldk import UUG, HEADERS
 RETRY_DAYS = 60
 DELAY = 0.15
 MAX_CONSECUTIVE_FAILURES = 5
+CONTROL_TOWN = "Warszawa"
 BUDGET_S = 600
 
 _A = 6378137.0
@@ -106,7 +107,10 @@ def _lookup(session, locality, street, today, teryt_prefix=None):
     r = session.get(UUG, params={"request": "GetAddress", "address": addr},
                     headers=HEADERS, timeout=20)
     r.raise_for_status()
-    results = r.json().get("results") or {}
+    document = r.json()
+    if "results" not in document:
+        raise ValueError("UUG response has no results field")
+    results = document["results"] or {}
     if isinstance(results, dict):
         candidates = list(results.values())
     elif isinstance(results, list):
@@ -133,6 +137,12 @@ def _lookup(session, locality, street, today, teryt_prefix=None):
 def _failure_reason(error):
     return f"{type(error).__name__}: {error}"[:400]
 
+def _service_answers(session, today):
+    try:
+        return _lookup(session, CONTROL_TOWN, None, today)["ll"] is not None
+    except Exception:
+        return False
+
 def _fill_cache(keys, raw, cache, session, today, delay, log, teryt_prefix,
                 budget_s, max_consecutive_failures, clock):
     started = clock()
@@ -151,6 +161,12 @@ def _fill_cache(keys, raw, cache, session, today, delay, log, teryt_prefix,
             consecutive_failures += 1
             last_failure = _failure_reason(error)
             if consecutive_failures >= max_consecutive_failures:
+                if _service_answers(session, today):
+                    log(f"  geo: {consecutive_failures} addresses in a row failed "
+                        f"but {CONTROL_TOWN} was found; continuing")
+                    consecutive_failures = 0
+                    time.sleep(delay)
+                    continue
                 log(f"  geo: stopped early, {consecutive_failures} consecutive "
                     f"UUG failures; {len(keys) - new - failed} planned lookups "
                     "left for next run")

@@ -159,7 +159,8 @@ def test_geocoder_outage_stops_early_and_keeps_town_coordinates():
     messages = []
     new, located = geo.attach(listings, cache, session, today=TODAY, delay=0,
                               teryt_prefix="24", log=messages.append)
-    assert len(session.calls) == geo.MAX_CONSECUTIVE_FAILURES
+    assert len(session.calls) == geo.MAX_CONSECUTIVE_FAILURES + 1
+    assert session.calls[-1] == geo.CONTROL_TOWN
     assert new == 0 and located == 3000
     assert cache == _cached_town()
     assert "ll" not in listings[-1]
@@ -223,5 +224,38 @@ def test_scraper_geocodes_without_the_portal_retry_ladder(tmp_path, monkeypatch)
     monkeypatch.setattr(main, "GEO_CACHE", tmp_path / "geo.json")
     listings = _street_listings(50)
     assert main.locate_listings(listings, TODAY) == 0
-    assert requested_retries == [0] * geo.MAX_CONSECUTIVE_FAILURES
+    assert requested_retries == [0] * (geo.MAX_CONSECUTIVE_FAILURES + 1)
     assert geo.load(tmp_path / "geo.json") == {}
+
+class BadAddressSession(FakeSession):
+    def get(self, url, params=None, **kw):
+        address = params["address"]
+        if address == geo.CONTROL_TOWN:
+            self.calls.append(address)
+            return FakeResp({"results": {"1": {"x": "637000", "y": "486000"}}})
+        if "Testowa" in address:
+            self.calls.append(address)
+            return FakeResp({"results": {"1": {"teryt": "246601", "x": None, "y": None}}})
+        return super().get(url, params, **kw)
+
+def test_addresses_that_always_fail_do_not_block_the_next_ones():
+    listings = _street_listings(12) + [_listing(street="Polna")]
+    session = BadAddressSession()
+    cache = _cached_town()
+    messages = []
+    new, _ = geo.attach(listings, cache, session, today=TODAY, delay=0,
+                        teryt_prefix="24", log=messages.append)
+    assert new == 1
+    assert listings[-1]["llp"] == "s"
+    assert session.calls.count(geo.CONTROL_TOWN) == 2
+    assert set(cache) == {"24|gliwice", "24|gliwice|polna"}
+    assert not any("stopped early" in message for message in messages)
+
+def test_response_without_results_is_not_a_cached_miss():
+    class ErrorBody:
+        def get(self, *args, **kwargs):
+            return FakeResp({"error": "temporary"})
+
+    cache = {}
+    geo.attach([_listing()], cache, ErrorBody(), today=TODAY, delay=0, teryt_prefix="24")
+    assert cache == {}
