@@ -163,6 +163,15 @@ The owner asked for all high and medium bugs of the December 23 bug check.
   town back on that scrape. Ads that ended between October 6 and then stay without one.
 - Not selected: b5, b7 and b9 (low). b5 matters more once Otodom towns return.
 
+## Completed — 2026-12-23 fast photo deduplication
+
+- [x] **rentgen-ofert-2.** The photo step used about 2 of 4.2 hours of a Małopolskie run.
+  It now uses an exact index. On rebuilt published data the output is byte-identical for
+  Małopolskie and Dolnośląskie, and the step takes about 4 s on the Pi. Method, proof and
+  limits: [docs/DEDUPE.md](docs/DEDUPE.md).
+- [ ] **Verify in CI:** `runtime.phases.dedupe` in `meta.json` of the first Małopolskie
+  publication on this code. The runs that were queued before this push use the old code.
+
 ## Completed — 2026-12-23 geocoder outage no longer blocks publication
 
 - [x] **Bounded geocoding (review finding rentgen-ofert-1).** Since December 21 the
@@ -180,8 +189,7 @@ The owner asked for all high and medium bugs of the December 23 bug check.
   because the old code did not log it.
 - Verification pending in CI: read the `geo:` lines of the next Śląskie run for the
   UUG error, then confirm that Dolnośląskie and Małopolskie publish.
-- Not changed: Małopolskie deduplication still takes about 2 hours
-  (rentgen-ofert-2, not selected).
+- Małopolskie deduplication was repaired later the same day; see below.
 
 ## Completed — 2026-12-13 portal-link lookup
 

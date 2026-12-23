@@ -32,6 +32,7 @@ from collections import defaultdict
 
 from .regions import catalog
 from .identity import compatible, is_county
+from .photoclusters import merge_by_photos
 
 OTODOM_ROOMS = {
     "ONE": 1, "TWO": 2, "THREE": 3, "FOUR": 4, "FIVE": 5,
@@ -301,29 +302,8 @@ def _photo_clusters(members):
     Seed exact portal-ID twins first. Check every member before union so an
     unknown-location bridge cannot join two known, different towns transitively.
     """
-    groups = _union_twins([[member] for member in members])
-    n = len(groups)
-    parent = list(range(n))
-
-    def find(x):
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
-    for i in range(n):
-        for j in range(i + 1, n):
-            ri, rj = find(i), find(j)
-            if ri == rj:
-                continue
-            left, right = groups[ri], groups[rj]
-            if (all(compatible(a, b) for a in left for b in right)
-                    and any(same_photos(a.get("phashes") or [], b.get("phashes") or [])
-                            for a in left for b in right)):
-                parent[ri] = rj
-                groups[rj].extend(left)
-
-    return [group for i, group in enumerate(groups) if find(i) == i]
+    return merge_by_photos(_union_twins([[member] for member in members]),
+                           PHOTO_THRESHOLD)
 
 def link_twins(listings):
     """Pair morizon ads with the gratka ad they ARE, by portal id.
