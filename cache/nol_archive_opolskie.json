@@ -1,0 +1,23 @@
+{
+ "by_type": {
+  "flat": {
+   "archived": 5847,
+   "capped": [],
+   "current": 1031,
+   "failed": [],
+   "pages": 259
+  },
+  "house": {
+   "archived": 2024,
+   "capped": [],
+   "current": 611,
+   "failed": [],
+   "pages": 148
+  }
+ },
+ "complete": true,
+ "records": 7871,
+ "refreshed": "2026-12-26",
+ "region": "opolskie",
+ "schema": 2
+}
