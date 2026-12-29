@@ -25,154 +25,228 @@
   <!-- jsonld:start -->
   <script type="application/ld+json">{}</script>
 <!-- jsonld:end -->
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=100">
+  <link rel="stylesheet" href="offer.css?v=100">
+  <meta name="theme-color" content="#E6EDEF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B151B" media="(prefers-color-scheme: dark)">
 </head>
 <body>
-  <header>
-    <h1>{{LISTING_TITLE}}</h1>
-    <div class="sub">Domy i mieszkania na sprzedaż z portali ogłoszeniowych — całe {{REGION_LABEL}} w jednym miejscu, bez duplikatów.
-    <a class="backlink" href="region/{{REGION_SLUG}}/stats/">📊 Statystyki rynku</a>
-    <a class="backlink" href="kw.html">Lista KW</a>
-    <a class="backlink" href="sprawdz.html">🔎 Sprawdź ogłoszenie po linku</a>
-    <label class="region-nav">Region <select id="region-select" aria-label="Wybierz województwo"></select></label></div>
-    <div class="stats" id="stats"></div>
+  <a class="skip-link" id="skip-link" href="region/{{REGION_SLUG}}/#results">Przejdź do wyników</a>
+  <header class="topbar">
+    <a class="brand" href="./">Rentgen ofert</a>
+    <nav class="tabs" aria-label="Główna"><a href="region/{{REGION_SLUG}}/" aria-current="page">Szukaj</a><a href="zapisane.html">Zapisane <span data-saved-count hidden></span></a><a href="sprawdz.html">Sprawdź link</a></nav>
+    <div class="region-nav"><select id="region-select" aria-label="Województwo"><option selected>{{REGION_LABEL}}</option></select></div>
+  </header>
+
+  <main class="page">
+    <div class="region-head"><h1>Domy i mieszkania na sprzedaż<span class="only-desktop">, {{REGION_LABEL}}</span></h1></div>
+
+    <div class="controls" id="controls" role="search" aria-label="Filtry ofert">
+      <div class="field place-field">
+        <span class="field-label" id="loc-label">Miejsce</span>
+        <div class="ms" id="loc-ms">
+          <button type="button" class="ms-btn" id="loc-btn" aria-expanded="false" aria-controls="loc-pop" aria-labelledby="loc-label loc-value"><span id="loc-value">Cały region</span></button>
+          <div class="ms-pop" id="loc-pop" role="group" aria-label="Wybór miejscowości" hidden>
+            <input type="search" id="loc-search" placeholder="Wpisz miejscowość" aria-label="Szukaj miejscowości" autocomplete="off">
+            <div class="ms-list" id="loc-list"></div>
+            <div class="ms-foot"><button type="button" class="button-quiet" id="loc-clear">Wyczyść wybór</button><button type="button" class="button-quiet" id="loc-close">Gotowe</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="filter-panel">
+        <div class="panel-head"><h2 id="filter-title">Filtry</h2><button type="button" class="button-quiet" id="filters-close">Zamknij</button></div>
+        <div class="panel-scroll">
+          <div class="filters-main">
+            <div class="field">
+              <span class="field-label" id="type-label">Typ</span>
+              <div class="seg seg-joined" data-key="type" role="group" aria-labelledby="type-label">
+                <button type="button" data-val="all" class="active" aria-pressed="true">Wszystko</button>
+                <button type="button" data-val="house" aria-pressed="false">Domy</button>
+                <button type="button" data-val="flat" aria-pressed="false">Mieszkania</button>
+              </div>
+            </div>
+            <div class="field" role="group" aria-labelledby="price-label">
+              <span class="field-label" id="price-label">Cena, zł</span>
+              <div class="pair price-pair">
+                <input id="min-price" type="number" inputmode="numeric" placeholder="od" aria-label="Cena od, w złotych" min="0" step="any">
+                <input id="max-price" type="number" inputmode="numeric" placeholder="do" aria-label="Cena do, w złotych" min="0" step="any">
+              </div>
+            </div>
+            <div class="field" role="group" aria-labelledby="area-label">
+              <span class="field-label" id="area-label">Metraż, m²</span>
+              <div class="pair area-pair">
+                <input id="min-area" type="number" inputmode="decimal" placeholder="od" aria-label="Metraż od, w metrach kwadratowych" min="0" step="any">
+                <input id="max-area" type="number" inputmode="decimal" placeholder="do" aria-label="Metraż do, w metrach kwadratowych" min="0" step="any">
+              </div>
+            </div>
+            <div class="field rooms-field">
+              <label class="field-label" for="min-rooms">Pokoje</label>
+              <input id="min-rooms" type="number" inputmode="numeric" placeholder="od" min="0" step="1">
+            </div>
+          </div>
+          <div class="filters-more" id="filters-more">
+            <div class="field">
+              <span class="field-label" id="owner-label">Kto sprzedaje</span>
+              <div class="seg" data-key="owner" role="group" aria-labelledby="owner-label">
+                <button type="button" data-val="all" class="active" aria-pressed="true">Każdy</button>
+                <button type="button" data-val="private" aria-pressed="false">Osoba prywatna</button>
+                <button type="button" data-val="agency" aria-pressed="false">Biuro</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field-label" id="market-label">Rynek</span>
+              <div class="seg" data-key="market" role="group" aria-labelledby="market-label">
+                <button type="button" data-val="all" class="active" aria-pressed="true">Oba rynki</button>
+                <button type="button" data-val="secondary" aria-pressed="false">Wtórny</button>
+                <button type="button" data-val="primary" aria-pressed="false">Inwestycje</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field-label" id="history-label">Historia oferty</span>
+              <div class="seg" data-key="history" role="group" aria-labelledby="history-label">
+                <button type="button" data-val="all" class="active" aria-pressed="true">Wszystkie</button>
+                <button type="button" data-val="relisted" aria-pressed="false">Wystawione ponownie</button>
+                <button type="button" data-val="dropped" aria-pressed="false">Z obniżką</button>
+                <button type="button" data-val="rcn" aria-pressed="false">Z aktem notarialnym</button>
+                <button type="button" data-val="sold" aria-pressed="false">Archiwum<span class="n" id="cnt-sold"></span></button>
+                <button type="button" data-val="sold_rcn" aria-pressed="false">Sprzedane według aktu<span class="n" id="cnt-sold-rcn"></span></button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field-label" id="source-label">Portal</span>
+              <div class="seg" data-key="source" id="source-seg" role="group" aria-labelledby="source-label"></div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="q">Szukaj w tytule i dzielnicy</label>
+              <input id="q" type="search" placeholder="np. balkon, Ligota">
+            </div>
+            <div class="field" id="distance-group">
+              <label class="field-label" id="distance-label" for="distance">Odległość od {{ANCHOR_GENITIVE}} (orientacyjnie)</label>
+              <select id="distance">
+                <option value="all">całe województwo</option>
+                <option value="5">do 5 km</option>
+                <option value="10">do 10 km</option>
+                <option value="15">do 15 km</option>
+                <option value="20">do 20 km</option>
+                <option value="30">do 30 km</option>
+                <option value="40">do 40 km</option>
+              </select>
+            </div>
+            <details class="more-details">
+              <summary>Skąd mamy dane</summary>
+              <div id="stats"></div>
+            </details>
+            <details id="kw-tools" class="more-details">
+              <summary>Numery ksiąg wieczystych (KW)</summary>
+              <p id="kw-help">Na razie obsługujemy tylko Gliwice. Wczytaj plik records.json. Potem otwórz ofertę, sprawdź jej pełny adres i użyj „Powiąż KW”.
+                Powiązanie nie potwierdza aktualnej treści księgi.</p>
+              <div class="kw-actions">
+                <button type="button" id="kw-setup" class="button">Wczytaj KW</button>
+                <button type="button" id="kw-only" class="toggle" aria-pressed="false" aria-describedby="kw-help">Tylko z KW</button>
+                <button type="button" id="kw-clear" class="button" disabled>Usuń dane i powiązania KW</button>
+              </div>
+              <input id="kw-file" class="visually-hidden" type="file" accept=".json,application/json" aria-label="Plik z rekordami KW" tabindex="-1">
+              <p id="kw-status" role="status">Dane i powiązania pozostają w tej karcie. Odświeżenie je usuwa.</p>
+              <a class="button-quiet" href="kw.html">Przeglądaj samą listę KW</a>
+            </details>
+          </div>
+        </div>
+        <div class="panel-foot"><button type="button" class="button-quiet" id="filters-reset">Wyczyść</button><button type="button" class="button button-primary" id="filters-apply">Pokaż oferty</button></div>
+      </div>
+
+      <button type="button" class="button" id="filters-open" aria-expanded="false" aria-controls="filter-panel"><span class="only-phone">Filtry</span><span class="only-desktop">Więcej filtrów</span><span class="filter-count only-phone" id="filter-count" hidden></span><span class="filter-count only-desktop" id="more-count" hidden></span></button>
+      <div class="field sort-field">
+        <label class="field-label" for="sort">Sortowanie</label>
+        <select id="sort">
+          <option value="newest">Najnowsze</option>
+          <option value="price_asc">Najniższa cena</option>
+          <option value="price_desc">Najwyższa cena</option>
+          <option value="ppm_asc">Najniższa cena za m²</option>
+          <option value="area_desc">Największy metraż</option>
+          <option value="discount">Największa obniżka</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="results-head" id="results-head">
+      <div class="switch" id="view-switch" role="group" aria-label="Widok wyników">
+        <button type="button" data-pick="0" aria-pressed="true">Wszystkie</button>
+        <button type="button" data-pick="1" aria-pressed="false">Warto sprawdzić</button>
+      </div>
+      <button type="button" class="button-quiet map-field" id="map-btn" aria-expanded="false" aria-controls="map-wrap">Mapa</button>
+      <div class="result-line">
+        <p id="count" role="status">Wczytujemy oferty…</p>
+        <button type="button" class="button-quiet" id="save-search" aria-label="Zapisz to wyszukiwanie" hidden>Zapisz<span class="only-desktop">&nbsp;to wyszukiwanie</span></button>
+      </div>
+    </div>
+    <p class="strip strip-warn" id="save-status" role="status" hidden></p>
+    <div class="strip" id="restored" role="status" hidden><span>Przywrócono ostatnie filtry.</span><button type="button" class="button-quiet" id="restored-clear">Wyczyść</button></div>
+    <div class="strip strip-mine" id="search-news" hidden></div>
+    <p class="pick-intro" id="pick-intro" hidden></p>
+    <div class="chips" id="chips" role="group" aria-label="Wybrane filtry" hidden></div>
+    <section class="map-wrap" id="map-wrap" aria-label="Mapa ofert" hidden><div id="map"></div><p class="map-legend" id="map-legend"></p></section>
+    <div id="results" role="region" aria-label="Wyniki" tabindex="-1">
+      <div class="grid" id="grid" aria-busy="true">
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+        <div class="skeleton-card" aria-hidden="true"></div>
+      </div>
+      <noscript><p class="empty">Lista ofert wymaga włączonego JavaScriptu.</p></noscript>
+    </div>
+  </main>
+
+  <dialog id="kw-dialog" aria-labelledby="kw-dialog-title">
+    <h2 id="kw-dialog-title">Powiąż KW z ofertą</h2>
+    <p id="kw-offer-title"></p>
+    <label for="kw-record">Adres i numer ze źródła</label>
+    <select id="kw-record"></select>
+    <div id="kw-evidence"></div>
+    <p id="kw-link-help">Dla mieszkania wybierz jego księgę lokalową. Dla domu wybierz księgę gruntu, na którym stoi.
+      Sama ulica, powierzchnia lub podobne zdjęcie nie wystarczają.</p>
+    <label class="kw-confirm-label"><input id="kw-confirm-address" type="checkbox"> <span>Sprawdziłem pełny adres tej oferty i wybranego rekordu, w tym numer lokalu dla mieszkania.</span></label>
+    <div class="kw-dialog-actions"><button id="kw-save" class="button button-primary" type="button" disabled>Powiąż KW</button><button id="kw-cancel" class="button" type="button">Anuluj</button></div>
+  </dialog>
+
+  <footer class="footer"><div class="footer-inner">
+    <div class="footer-links">
+      <a id="stats-link" href="region/{{REGION_SLUG}}/stats/">Statystyki rynku</a>
+      <a href="./">Inne województwo</a>
+      <a href="kw.html">Lista ksiąg wieczystych</a>
+    </div>
     <!-- summary:start -->
     <p class="sub" id="data-summary">Podsumowanie regionalnej bazy jest generowane podczas wdrożenia.</p>
     <noscript><p class="sub">Lista ofert wymaga JavaScriptu. Surowe dane (JSON):
     <a href="data/{{REGION_SLUG}}/meta.json">meta.json</a>, <a href="data/{{REGION_SLUG}}/stats.json">stats.json</a>,
     <a href="data/{{REGION_SLUG}}/rcnstats.json">rcnstats.json</a> — pełny katalog w <a href="llms.txt">llms.txt</a>.</p></noscript>
 <!-- summary:end -->
-  </header>
-
-  <div class="controls">
-    <div class="group">
-      <div class="seg" data-key="type">
-        <button data-val="all" class="active">Wszystko</button>
-        <button data-val="house">Domy</button>
-        <button data-val="flat">Mieszkania</button>
-      </div>
-    </div>
-    <div class="group">
-      <div class="seg" data-key="source" id="source-seg"></div>
-    </div>
-    <div class="group"><label>Miejscowość</label>
-      <div class="ms" id="loc-ms">
-        <button type="button" class="ms-btn" id="loc-btn">Wszystkie</button>
-        <div class="ms-pop" id="loc-pop" hidden>
-          <input type="search" id="loc-search" placeholder="szukaj miejscowości…" autocomplete="off">
-          <div class="ms-list" id="loc-list"></div>
-          <div class="ms-foot"><button type="button" id="loc-clear">wyczyść wybór</button></div>
-        </div>
-      </div>
-    </div>
-    <div class="group">
-      <div class="seg" data-key="owner">
-        <button data-val="all" class="active">Każdy</button>
-        <button data-val="private">Prywatne</button>
-        <button data-val="agency">Biura</button>
-      </div>
-    </div>
-    <div class="group">
-      <div class="seg" data-key="history">
-        <button data-val="all" class="active">Wszystkie</button>
-        <button data-val="relisted">Wystawione ponownie</button>
-        <button data-val="dropped">Z obniżką</button>
-        <button data-val="rcn">Z danymi RCN</button>
-        <button data-val="sold">Archiwum<span class="segcount" id="cnt-sold"></span></button>
-        <button data-val="sold_rcn">Sprzedane wg RCN<span class="segcount" id="cnt-sold-rcn"></span></button>
-      </div>
-    </div>
-    <div class="group">
-      <div class="seg" data-key="market">
-        <button data-val="all" class="active">Oba rynki</button>
-        <button data-val="secondary">Wtórny</button>
-        <button data-val="primary">Inwestycje</button>
-      </div>
-    </div>
-    <div class="group">
-      <button type="button" id="kw-only" class="mapbtn" aria-pressed="false" aria-describedby="kw-help">Tylko z KW</button>
-      <button type="button" id="kw-setup" class="kw-setup" aria-controls="kw-tools">Wczytaj KW</button>
-    </div>
-    <div class="group" id="distance-group"><label id="distance-label">Odległość od {{ANCHOR_GENITIVE}} (orientacyjnie)</label>
-      <select id="distance">
-        <option value="all">całe województwo</option>
-        <option value="5">≤ 5 km</option>
-        <option value="10">≤ 10 km</option>
-        <option value="15">≤ 15 km</option>
-        <option value="20">≤ 20 km</option>
-        <option value="30">≤ 30 km</option>
-        <option value="40">≤ 40 km</option>
-      </select>
-    </div>
-    <div class="group"><label>Cena</label>
-      <input class="num" id="min-price" type="number" placeholder="od" min="0" step="10000">
-      <input class="num" id="max-price" type="number" placeholder="do" min="0" step="10000">
-    </div>
-    <div class="group"><label>m²</label>
-      <input class="num" id="min-area" type="number" placeholder="od" min="0">
-      <input class="num" id="max-area" type="number" placeholder="do" min="0">
-    </div>
-    <div class="group"><label>Pokoje od</label>
-      <input class="num" id="min-rooms" type="number" placeholder="np. 2" min="0" style="width:70px">
-    </div>
-    <div class="group">
-      <input class="txt" id="q" type="search" placeholder="szukaj: dzielnica, tytuł…">
-    </div>
-    <div class="spacer"></div>
-    <div class="group">
-      <button type="button" id="map-btn" class="mapbtn" title="pokaż oferty na mapie">🗺 Mapa</button>
-    </div>
-    <div class="group"><label>Sortuj</label>
-      <select id="sort">
-        <option value="newest">Najnowsze</option>
-        <option value="discount">Największa obniżka</option>
-        <option value="vsrcn">Cena vs transakcje RCN ↑</option>
-        <option value="price_asc">Cena ↑</option>
-        <option value="price_desc">Cena ↓</option>
-        <option value="ppm_asc">zł/m² ↑</option>
-        <option value="area_desc">Powierzchnia ↓</option>
-      </select>
-    </div>
-    <div class="group" id="count" style="color:var(--muted);font-size:13px"></div>
-  </div>
-
-  <main>
-    <details id="kw-tools" class="kw-tools">
-      <summary>Numery KW powiązane z ofertami</summary>
-      <p id="kw-help">Wczytaj records.json, a następnie użyj „Powiąż KW” na karcie oferty po sprawdzeniu jej pełnego adresu.
-        Filtr „Tylko z KW” pokaże powiązane mieszkania i domy. Powiązanie nie potwierdza aktualnej treści księgi.</p>
-      <label>Plik z rekordami KW <input id="kw-file" type="file" accept=".json,application/json"></label>
-      <button type="button" id="kw-clear" disabled>Usuń dane i powiązania KW</button>
-      <p id="kw-status" role="status">Dane i powiązania pozostają w tej karcie. Odświeżenie je usuwa.</p>
-      <a href="kw.html">Przeglądaj samą listę KW</a>
-    </details>
-    <div class="chips" id="chips" hidden></div>
-    <div id="map" hidden></div>
-    <div class="focus-bar" id="focus-bar" role="status" hidden></div>
-    <div class="grid" id="grid"></div>
-  </main>
-
-  <dialog id="kw-dialog" aria-labelledby="kw-dialog-title">
-    <h2 id="kw-dialog-title">Powiąż KW z ofertą</h2>
-    <p id="kw-offer-title"></p>
-    <label>Adres i numer ze źródła <select id="kw-record"></select></label>
-    <div id="kw-evidence"></div>
-    <p id="kw-link-help">Dla mieszkania wybierz jego księgę lokalową; dla domu — księgę gruntu obejmującego dom.
-      Sama ulica, powierzchnia lub podobne zdjęcie nie wystarczają.</p>
-    <label class="kw-confirm-label"><input id="kw-confirm-address" type="checkbox"> Sprawdziłem pełny adres tej oferty i wybranego rekordu, w tym numer lokalu dla mieszkania.</label>
-    <div class="kw-dialog-actions"><button id="kw-save" type="button" disabled>Powiąż KW</button><button id="kw-cancel" type="button">Anuluj</button></div>
-  </dialog>
-
-  <footer>
-    rentgen-ofert · obsługiwane portale: Otodom, OLX, Gratka, Morizon i n-online · {{REGION_LABEL}} · odświeżane automatycznie przez GitHub Actions
-  </footer>
+    <p>Oferty pochodzą z portali Otodom, OLX, Gratka, Morizon i Nieruchomości-online. Przed decyzją sprawdź ofertę u źródła.</p>
+  </div></footer>
 
   <script src="region-context.js?v=1"></script>
   <script src="kw.js?v=2"></script>
   <script src="kw-links.js?v=1"></script>
   <script src="payload.js?v=1"></script>
   <script src="storage.js?v=2"></script>
-  <script src="negotiation.js?v=1"></script>
-  <script src="app.js?v=29"></script>
+  <script src="lookup.js?v=2"></script>
+  <script src="negotiation.js?v=100"></script>
+  <script src="worth.js?v=100"></script>
+  <script src="saved.js?v=100"></script>
+  <script src="sync.js?v=100"></script>
+  <script src="sync-start.js?v=100"></script>
+  <script src="app-core.js?v=100"></script>
+  <script src="app-meta.js?v=100"></script>
+  <script src="app-kw.js?v=100"></script>
+  <script src="app-filters.js?v=100"></script>
+  <script src="app-data.js?v=100"></script>
+  <script src="app-list.js?v=100"></script>
+  <script src="app-card.js?v=100"></script>
+  <script src="app-rcn.js?v=100"></script>
+  <script src="app-offer.js?v=100"></script>
+  <script src="app-map.js?v=100"></script>
+  <script src="app.js?v=100"></script>
 </body>
 </html>

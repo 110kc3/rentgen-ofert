@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync(require('node:path').join(__dirname, '../site/app.js'), 'utf8');
+const source = require('./app_source.cjs');
 const loaders = source.slice(source.indexOf('let archiveRequest ='), source.indexOf('const CHUNK ='));
 const rendering = source.slice(source.indexOf('function render()'), source.indexOf('function priceLabel('));
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -11,7 +11,7 @@ const columns = (fields, rows) => ({ schema: 1, fields, rows });
 
 function fixture(fetch) {
   const elements = new Map();
-  const element = () => ({ innerHTML: '', textContent: '', onclick: null });
+  const element = () => ({ innerHTML: '', textContent: '', onclick: null, hidden: false, setAttribute() {} });
   const context = vm.createContext({
     fetch, RentgenPayload: require('../site/payload.js'),
     DATA: '/data/slaskie', state: { archive: null, shards: 1, v: '?v=current', all: [] },
@@ -19,12 +19,15 @@ function fixture(fetch) {
     $: selector => { if (!elements.has(selector)) elements.set(selector, element()); return elements.get(selector); },
     inArchive: () => context.archiveMode,
     currentFilters: () => ({}), sorters: { newest: () => 0 }, passes: () => true,
-    PLN: new Intl.NumberFormat('pl-PL'), emptyMessage: () => 'empty',
-    appendChunk() {}, watchSentinel() {}, syncLocalityLabel() {}, renderChips() {}, updateSegCounts() {}, syncKWButton() {},
+    PLN: new Intl.NumberFormat('pl-PL'), emptyMessage: () => 'empty', escapeHtml: text => text,
+    CHUNK: 60, FIRST_CHUNK: 12, AUTO_CHUNKS: 5, REGION: 'slaskie', kwLinks: { size: 0 },
+    RentgenSaved: { searchFor: () => null }, snapshot: () => ({ sort: 'newest', localities: [] }),
+    pluralPl: (count, one, few, many) => count === 1 ? one : many, dayMonth: () => '29 grudnia',
+    appendChunk() {}, watchSentinel() {}, syncLocalityLabel() {}, renderChips() {}, updateSegCounts() {}, syncKWButton() {}, syncViewSwitch() {}, focusIfLost() {},
     offersRows: l => JSON.stringify(l.offers), tlBody: l => JSON.stringify(l.timeline),
     negoBody: l => `nego:${JSON.stringify(l.offers)}`,
   });
-  vm.runInContext('let view = [], rendered = 0, moreObserver = null;\n' + loaders + rendering, context);
+  vm.runInContext('let view = [], rendered = 0, autoLimit = 0, moreObserver = null, renderRun = 0;\n' + loaders + rendering, context);
   return { context, elements };
 }
 
@@ -137,6 +140,44 @@ test('archive error UI provides a retry that restores results', async () => {
   assert.equal(calls, 2);
   assert.equal(c.state.archive[0]._full, true);
   assert.match(elements.get('#count').textContent, /1 wynik/);
+});
+
+test('a newer filter change supersedes a pending comparison and a failed comparison can be retried', async () => {
+  let calls = 0, finish;
+  const { context: c, elements } = fixture(async () => ok([]));
+  const flat = { url: 'flat', type: 'flat', locality: 'Gliwice' };
+  Object.assign(c.state, { all: [flat], pick: true, localities: ['Gliwice'], sort: 'newest' });
+  c.archiveMode = false;
+  c.state.worth = { collapse: rows => rows, groupOf: l => ({ members: [l] }), rank: () => ++calls === 1
+    ? Promise.reject(Error('interrupted')) : new Promise(resolve => { finish = resolve; }) };
+  c.foldTown = c.normLoc = text => text;
+  c.render();
+  await settle();
+  assert.match(elements.get('#grid').innerHTML, /Spróbuj ponownie/);
+  elements.get('#retry-picks').onclick();
+  c.state.pick = false;
+  c.render();
+  const shown = elements.get('#grid').innerHTML;
+  finish([{ lead: flat }]);
+  await settle();
+  assert.equal(elements.get('#grid').innerHTML, shown);
+  c.state.pick = true;
+  c.render();
+  assert.equal(calls, 2);
+  assert.match(elements.get('#count').textContent, /1 wynik/);
+});
+
+test('a saved card is not new again when its oldest listing disappears', () => {
+  const { context: c } = fixture(async () => ok([]));
+  const older = { url: 'older', first_seen: '2026-01-01' }, newer = { url: 'newer', first_seen: '2026-02-01' };
+  const added = { url: 'added', first_seen: '2026-03-01' };
+  const groups = new Map([[older, [older, newer]], [newer, [newer]], [added, [added]]]);
+  c.archiveMode = false;
+  c.state.worth = { groupOf: l => ({ members: groups.get(l) }) };
+  c.RentgenSaved = { keyOf: url => url, newKeys: (search, keys) => keys.filter(key => !search.keys.includes(key)) };
+  const search = { keys: [...c.searchKeys([older])] };
+  assert.equal(search.keys.length, 2);
+  assert.deepEqual([...c.newCards(search, [newer, added])], [added]);
 });
 
 test('late archive failure cannot replace a current-listings view', async () => {

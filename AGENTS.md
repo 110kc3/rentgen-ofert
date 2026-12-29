@@ -22,6 +22,9 @@ Read [TODO.md](TODO.md) and [README.md](README.md) before changing implementatio
 - R2 storage: `python -m scripts.remote_storage usage|status|publish|activate` with the
   `R2_*` and `RENTGEN_STORAGE_PUBLIC_URL` environment; it enforces the free-tier caps
   in `docs/STORAGE.md`. Never commit the credentials.
+- Browser check of the buyer steps: `python tests/check_buyer_browser.py <preview URL>` (README.md).
+- Sync service for saved offers: `sync/`, deployed by hand with wrangler (`docs/SYNC.md`). Never put
+  KW data in saved offers, searches or sync.
 - Private photo archive: `python -m scripts.photo_archive run|usage|get` with the
   `R2_PHOTOS_*` environment; never publish its thumbnails (`docs/PHOTOS.md`).
 

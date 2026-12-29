@@ -1,12 +1,20 @@
 # rentgen-ofert
 
-Polish real estate sale listing aggregator and market intelligence engine, combining listings across major portals with official transaction price registers.
+A buyer's notebook for homes for sale in Poland. It joins the ads of five portals, compares each offer
+with similar offers and official deed prices, and shows what changed since the last visit.
+
+- **Search:** one card for each property, filters in one row, and **Warto sprawdzić**, a strict list of flats
+  that are cheaper than similar offers nearby ([rule](docs/COMPARISON.md)).
+- **Offer view:** comparison with similar offers, price history, questions to ask and
+  [negotiation arguments](docs/NEGOTIATION.md).
+- **Zapisane:** saved offers and searches with changes, notes and a comparison table. The list stays in the
+  browser. Optional encrypted [sync](docs/SYNC.md) uses a secret link, without an account.
 
 - **Cross-portal aggregation:** Normalizes and de-duplicates sale listings from Otodom, OLX, Gratka, Morizon, and Nieruchomości-online.
 - **RCN transaction benchmarks:** Integrates official GUGiK Rejestr Cen Nieruchomości transaction data to compare asking prices with actual closed deals.
 - **Price drops & relistings:** Tracks asking price history, delistings, and reappearing listings over time.
 - **Look up an ad you already found:** paste an Otodom, OLX, Gratka, Morizon or n-online link at `sprawdz.html`, share it to the installed web app on Android, use the bookmarklet, or install the [browser extension](extension/README.md) for a panel on the ad page ([details](docs/LOOKUP.md)).
-- **Static architecture:** Fast, searchable client-side UI with Leaflet map clusters and private KW (*księga wieczysta*) verification viewer.
+- **Static architecture:** GitHub Pages without a build step, with a Leaflet map and a private KW (*księga wieczysta*) viewer. Only the optional sync uses a service.
 - **Documentation:** [`TODO.md`](TODO.md) · [`POLAND_ROLLOUT.md`](POLAND_ROLLOUT.md) · [`docs/`](docs/)
 
 **Status:** Śląskie and Opolskie are published. Coverage remains partial: OLX is
@@ -56,6 +64,13 @@ python -m http.server 8000 -d site
 ```
 
 Then open `http://localhost:8000/region/slaskie/`.
+
+Browser check of the main buyer steps on that preview (needs Playwright; the optional
+`region=count` pairs also check the number of **Warto sprawdzić** offers):
+
+```bash
+.venv/bin/python tests/check_buyer_browser.py http://localhost:8000
+```
 
 The social card `site/og.png` is rendered from `scripts/og-card.html`:
 

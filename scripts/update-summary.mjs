@@ -202,16 +202,16 @@ const dataUrl = region => region._dataUrl || `${BASE}/data/${region.slug}`;
 
 function regionalSummary(region) {
   if (!region.published) {
-    return `    <p class="sub" id="data-summary">Ten region jest skonfigurowany, ale dane nie zostały jeszcze opublikowane.</p>
-    <noscript><p class="sub">Wróć do <a href="./">katalogu województw</a>, aby wybrać dostępną bazę.</p></noscript>`;
+    return `    <p class="sub" id="data-summary">Nie mamy jeszcze ofert z tego województwa: dane nie zostały jeszcze opublikowane.</p>
+    <noscript><p class="sub">Wróć na <a href="./">stronę główną</a> i wybierz inne województwo.</p></noscript>`;
   }
   const meta = region._meta;
   const sourceCount = region.data.sources.length;
   const sourceWord = sourceCount === 1 ? 'portalu' : 'portali';
-  return `    <p class="sub" id="data-summary">W bazie: <b>${nf(meta.count)}</b> ofert
-    (${nf(meta.by_type?.flat)} mieszkań, ${nf(meta.by_type?.house)} domów) z ${sourceCount} ${sourceWord},
-    ${nf(meta.relisted)} wystawionych ponownie, ${nf(meta.rcn?.matched)} dopasowanych do
-    transakcji notarialnych (RCN). Aktualizacja: ${datePl(meta.updated)}.</p>
+  return `    <p class="sub" id="data-summary">Liczba ofert: <b>${nf(meta.count)}</b>
+    (mieszkania: ${nf(meta.by_type?.flat)}, domy: ${nf(meta.by_type?.house)}) z ${sourceCount} ${sourceWord}.
+    Wystawione ponownie: ${nf(meta.relisted)}. Z dopasowanym aktem notarialnym (rejestr cen RCN): ${nf(meta.rcn?.matched)}.
+    Dane z ${datePl(meta.updated)}.</p>
     <noscript><p class="sub">Lista ofert wymaga JavaScriptu. Surowe dane (JSON):
     <a href="${escapeHtml(dataUrl(region))}/meta.json">meta.json</a>, <a href="${escapeHtml(dataUrl(region))}/stats.json">stats.json</a>,
     <a href="${escapeHtml(dataUrl(region))}/rcnstats.json">rcnstats.json</a> — pełny katalog w <a href="llms.txt">llms.txt</a>.</p></noscript>`;
@@ -219,12 +219,12 @@ function regionalSummary(region) {
 
 function statsSummary(region) {
   if (!region.published) {
-    return '    <p class="sub" id="data-summary">Statystyki dla tego regionu nie zostały jeszcze opublikowane.</p>';
+    return '    <p class="sub" id="data-summary">Nie mamy jeszcze statystyk dla tego województwa.</p>';
   }
   const meta = region._meta;
-  return `    <p class="sub" id="data-summary">Baza RCN: <b>${nf(meta.rcn?.records)}</b> rekordów transakcji,
-    ${nf(meta.rcn?.matched)} dopasowanych do ofert, benchmarki dla ${nf(meta.rcn_stats?.towns)} miejscowości.
-    Aktualizacja: ${datePl(meta.updated)}.</p>
+  return `    <p class="sub" id="data-summary">Akty notarialne (rejestr cen RCN): <b>${nf(meta.rcn?.records)}</b> transakcji.
+    Do ofert dopasowaliśmy ${nf(meta.rcn?.matched)}. Typowe ceny znamy dla ${nf(meta.rcn_stats?.towns)} miejscowości.
+    Dane z ${datePl(meta.updated)}.</p>
     <noscript><p class="sub">Wykresy wymagają JavaScriptu. Surowe dane (JSON):
     <a href="${escapeHtml(dataUrl(region))}/stats.json">stats.json</a>, <a href="${escapeHtml(dataUrl(region))}/rcnstats.json">rcnstats.json</a>,
     <a href="${escapeHtml(dataUrl(region))}/meta.json">meta.json</a>.</p></noscript>`;
@@ -271,9 +271,9 @@ for (const region of regions) {
   const listingUrl = `${BASE}/region/${region.slug}/`;
   const statsUrl = `${listingUrl}stats/`;
   const listingTitle = `Rentgen ofert — ${region.label}`;
-  const listingDescription = `Domy i mieszkania na sprzedaż w województwie ${region.locative}, bez duplikatów, z historią cen i cenami transakcyjnymi RCN.`;
+  const listingDescription = `Domy i mieszkania na sprzedaż w województwie ${region.locative}, bez powtórzeń, z historią cen i cenami z aktów notarialnych.`;
   const statsTitle = `Statystyki rynku — Rentgen ofert, ${region.label}`;
-  const statsDescription = `Ceny ofertowe i transakcyjne RCN, podaż, obniżki i czas sprzedaży domów i mieszkań w województwie ${region.locative}.`;
+  const statsDescription = `Ceny z ogłoszeń i z aktów notarialnych, liczba ofert, obniżki i czas sprzedaży domów i mieszkań w województwie ${region.locative}.`;
   const common = {
     REGION_SLUG: escapeHtml(region.slug),
     REGION_LABEL: escapeHtml(region.label),
@@ -313,57 +313,45 @@ for (const region of regions) {
   writeFileSync(join(statsDirectory, 'index.html'), stats);
 }
 
-const HEALTH_LABEL = {
-  healthy: 'źródła bez wykrytej regresji',
-  partial: 'częściowe pokrycie źródeł',
-  blocked: 'źródła zablokowane',
-  unknown: 'stan źródeł nieznany',
-};
-const CADENCE_LABEL = {
-  manual: 'ręczny', twice_daily: '2× dziennie', every_72h: 'co 72 godziny', daily: 'codzienny', weekly: 'tygodniowy',
-};
-
-function publishedCard(region) {
-  const data = region.data;
-  return `      <a class="region-card" href="region/${escapeHtml(region.slug)}/">
-        <h3>${escapeHtml(region.label)}</h3>
-        <div class="region-count">${nf(data.count)} ofert</div>
-        <div class="region-meta">Aktualizacja: ${escapeHtml(datePl(data.updated))} · <span class="region-size">${humanBytes(data.bytes)}</span></div>
-        <div class="region-meta">Harmonogram: ${escapeHtml(CADENCE_LABEL[region.cadence] || region.cadence)}</div>
-        <div class="region-meta">${escapeHtml(data.sources.join(', ') || 'brak aktywnych źródeł')}</div>
-        <div class="region-health ${escapeHtml(data.health)}">${escapeHtml(HEALTH_LABEL[data.health] || HEALTH_LABEL.unknown)}</div>
-      </a>`;
+function offerWord(count) {
+  if (count === 1) return 'oferta';
+  const lastDigit = count % 10;
+  const lastTwo = count % 100;
+  return lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14) ? 'oferty' : 'ofert';
 }
 
-function unpublishedCard(region) {
-  const state = region.enabled
-    ? 'oczekuje na pierwszą publikację' : 'jeszcze nieuruchomione';
-  return `      <a class="region-card unpublished" href="region/${escapeHtml(region.slug)}/">
-        <h3>${escapeHtml(region.label)}</h3>
-        <div class="region-meta">${state} · harmonogram: ${escapeHtml(CADENCE_LABEL[region.cadence] || region.cadence)}</div>
-      </a>`;
+function publicationDate(value) {
+  const text = datePl(value);
+  const currentYear = ` ${new Date().getFullYear()}`;
+  return text.endsWith(currentYear) ? text.slice(0, -currentYear.length) : text;
 }
 
-const availableSection = published.length ? `<section class="region-section">
-    <h2>Dostępne województwa</h2>
-    <div class="region-grid">
-${published.map(publishedCard).join('\n')}
-    </div>
-  </section>` : `<section class="region-section"><h2>Dostępne województwa</h2>
-    <p class="empty-warn">Żadna regionalna baza nie została jeszcze opublikowana.</p></section>`;
+const capitalize = (text) => text.charAt(0).toLocaleUpperCase('pl') + text.slice(1);
+
+function publishedRow(region) {
+  const { count, updated } = region.data;
+  return `      <li><a class="region-row" href="region/${escapeHtml(region.slug)}/" data-region="${escapeHtml(region.slug)}" data-label="${escapeHtml(region.label)}">
+        <b>${escapeHtml(capitalize(region.adjective))}</b> <span>${nf(count)} ${offerWord(count)}</span> <span>dane z ${escapeHtml(publicationDate(updated))}</span></a></li>`;
+}
+
+const largestFirst = [...published].sort((a, b) => b.data.count - a.data.count);
 const pending = regions.filter((region) => !region.published);
-const pendingSection = pending.length ? `<section class="region-section">
-    <h2>Kolejne województwa</h2>
-    <div class="region-grid">
-${pending.map(unpublishedCard).join('\n')}
-    </div>
-  </section>` : '';
+const availableList = published.length ? `<ul class="region-list">
+${largestFirst.map(publishedRow).join('\n')}
+    </ul>` : '<p class="muted">Nie mamy teraz żadnych ofert. Zajrzyj później.</p>';
+const pendingDetails = pending.length ? `
+    <details><summary>Województwa bez ofert (${pending.length})</summary>
+      <p>${pending.map((region) => escapeHtml(region.adjective)).join(', ')}</p></details>` : '';
+const regionsSection = `    <section class="regions">
+    <h2>Gdzie mamy oferty</h2>
+    ${availableList}${pendingDetails}
+    </section>`;
 
 const rootPath = join(SITE, 'index.html');
 let rootHtml = readFileSync(rootPath, 'utf8');
 rootHtml = replaceBetween(
   rootHtml, '<!-- regions:start -->', '<!-- regions:end -->',
-  `${availableSection}\n  ${pendingSection}`, 'index.html');
+  regionsSection, 'index.html');
 const rootJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',

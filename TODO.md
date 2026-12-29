@@ -1,9 +1,34 @@
 # Current queue — rentgen-ofert
 
-Updated 2026-12-23. This file owns accepted work and the next-session handoff.
+Updated 2026-12-29. This file owns accepted work and the next-session handoff.
 [Development history](docs/HISTORY.md) preserves the former diary and unselected
 ideas. [POLAND_ROLLOUT.md](POLAND_ROLLOUT.md) owns expansion and capacity gates;
 its historical task lists do not authorize additional work.
+
+## Completed — 2026-12-29 redesign: a buyer's notebook
+
+The owner asked to reinvent the project, make it useful and fix the UI, and then selected sync between
+devices on Cloudflare.
+
+- [x] **New front end.** Home, search, offer view, saved offers, link check and statistics share one design
+  for phone and desktop, light and dark. `app.js` is split into plain script files without a build step.
+  Old links (`?f=`, `?o=`, `?a=`, `?region=`, share target, bookmarklet) still work.
+- [x] **Honest comparison.** The "vs RCN" percentage is gone: the median secondary flat in Śląskie asks 25%
+  more than the deed median, so almost every flat looked too expensive. Offers are compared with similar
+  offers within 1.5 km. On the December 29 data, 47% of the Śląskie flat groups and 26% in Opolskie have
+  enough data. **Warto sprawdzić** gives 273 groups in Śląskie and 15 in Opolskie.
+  Rule: [docs/COMPARISON.md](docs/COMPARISON.md).
+- [x] **Return loop.** Saved offers and searches with changes since the last visit.
+- [x] **Sync service.** `rentgen-sync` runs on Cloudflare (Durable Objects, free plan) with end-to-end
+  encryption: [docs/SYNC.md](docs/SYNC.md). Two clients gave the same result against the live service.
+- [ ] **Owner check on real devices.** Create a sync link on a phone and open it on a laptop. Also check the
+  heading font and the bottom bar on that phone.
+- [ ] **Validation gate, January 31, 2027.** Decide whether buyers return to **Zapisane**. This needs item 6
+  (usage counting) first. Without evidence of use, do not add accounts or e-mail alerts.
+
+Known limits: the index has no photo for about 36% of offers, so these cards show text only. A warning about
+a share sale can be wrong when an address or floor looks like a fraction. The condition and the legal status
+of a flat are not in the data.
 
 ## Current — 2026-12-14
 

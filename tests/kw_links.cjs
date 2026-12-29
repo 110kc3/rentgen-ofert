@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const { create } = require('../site/kw-links.js');
-const source = fs.readFileSync(path.join(__dirname, '../site/app.js'), 'utf8');
+const source = require('./app_source.cjs');
 const flat = { url: 'https://example.invalid/flat', type: 'flat', locality: 'Gliwice', price: 400000, area: 50 };
 const house = { ...flat, url: 'https://example.invalid/house', type: 'house' };
 function manifest() {
@@ -57,7 +57,7 @@ function appContext() {
   const empty = { value: '' }, state = { type: 'all', source: 'all', owner: 'all', history: 'all', market: 'all', distance: 'all', localities: [], sort: 'newest', kwOnly: true };
   const c = vm.createContext({ state, kwOf: l => links.get(l), inArchive: () => ['sold', 'sold_rcn'].includes(state.history),
     normLoc: s => s, $: () => empty, setSeg() {}, apply() {}, renderLocalityList() {},
-    TYPE_LABEL: {}, SRC_LABEL: {}, OWNER_LABEL: {}, HIST_LABEL: {}, MARKET_LABEL: {}, label: s => s });
+    TYPE_LABEL: {}, SRC_LABEL: {}, OWNER_LABEL: {}, HIST_LABEL: {}, MARKET_LABEL: {}, label: s => s, PLN: new Intl.NumberFormat('pl-PL') });
   for (const [start, end] of [
     ['function passes(', 'const foldTown ='], ['function countWithout(', 'function topTowns('],
     ['function snapshot()', 'function isDefault('], ['function clearFilter(', 'function wireChips('],
@@ -88,13 +88,37 @@ test('KW chip, relaxed counts and reset restore the filter without leaking priva
   c.state.kwOnly = true; c.resetAll(); assert.equal(c.state.kwOnly, false);
 });
 
+test('the shareable filter ignores unsafe or unknown values and matches towns without case or accents', () => {
+  const c = appContext(), fields = new Map();
+  c.$ = id => { if (!fields.has(id)) fields.set(id, { value: '' }); return fields.get(id); };
+  c.ANCHOR = null; c.sorters = { newest() {}, price_asc() {} };
+  c.RentgenRegion = require('../site/region-context.js');
+  c.locOptions = [['Rybnik', 3], ['Ruda Śląska', 2]];
+  c.setSeg = (key, value) => { if (value != null) c.state[key] = value; };
+  for (const [start, end] of [['const foldTown =', 'function bucketOf('], ['function parseSnapshot(', 'function storedFilter('],
+    ['function setVal(', 'function setSeg('], ['function knownLocalities(', 'function resetAll()']])
+    vm.runInContext(source.slice(source.indexOf(start), source.indexOf(end)), c);
+  for (const text of ['5', '[]', 'null', '{broken', '']) assert.equal(c.parseSnapshot(text), null);
+  c.applySnapshot({ sort: 'vsrcn', localities: ['RYBNIK', 'ruda slaska', 'Nieznane', 7], maxPrice: { bad: 1 }, pick: true });
+  assert.equal(c.state.sort, 'newest');
+  assert.deepEqual([...c.state.localities], ['Rybnik', 'Ruda Śląska', 'Nieznane']);
+  assert.equal(fields.get('#max-price').value, '');
+  assert.equal(c.state.pick, true);
+  assert.equal(c.snapshot().pick, true);
+  c.applySnapshot({ sort: 'constructor', history: 'sold', pick: true });
+  assert.equal(c.state.sort, 'newest');
+  assert.equal(c.state.pick, false);
+  assert.equal('pick' in c.snapshot(), false);
+});
+
 test('the listing import handler cannot restore a cleared or superseded file', async () => {
   const nodes = new Map(), links = create(), state = { kwOnly: false };
   const node = () => ({ files: [], value: '', handlers: {}, disabled: false,
     addEventListener(event, handler) { this.handlers[event] = handler; }, close() {} });
   const get = id => { if (!nodes.has(id)) nodes.set(id, node()); return nodes.get(id); };
-  const context = vm.createContext({ $: get, state, kwLinks: links, RentgenKW: require('../site/kw.js'), render() {} });
-  vm.runInContext(source.slice(source.indexOf('function wireKW()'), source.indexOf('function snapshot()')), context);
+  const context = vm.createContext({ $: get, state, kwLinks: links, RentgenKW: require('../site/kw.js'), render() {},
+    document: { addEventListener() {} }, RentgenOffer: { refresh() {} } });
+  vm.runInContext(source.slice(source.indexOf('function wireKW()'), source.indexOf('function buildLocalityOptions()')), context);
   context.wireKW();
   function pending() {
     let resolve;

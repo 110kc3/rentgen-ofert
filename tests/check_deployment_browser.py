@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 from scripts import versioned_storage as storage
 from scripts.deployment_dry_run import build
 from test_validate_data import _compact_dataset, _dataset
-from check_storage_browser import QuietHandler, _json, _rebuild, _stats
+from check_storage_browser import QuietHandler, _json, _rebuild, _stats, open_archived_offer, show_archive
 
 def run(root, executable=None):
     data, store = root / "data", root / "objects"
@@ -106,12 +106,9 @@ def run(root, executable=None):
             assert second["version"] in visitor.evaluate("DATA")
             assert visitor.evaluate("state.meta.updated") == meta["updated"]
             checks.append("installing a complete candidate changes catalog and data together")
-            old.locator('[data-key="history"] [data-val="sold"]').click()
+            show_archive(old)
             old.wait_for_function("state.archive && state.archive.length===2")
-            card = old.locator(".card[data-detail]").first
-            key = card.get_attribute("data-detail")
-            card.locator("details.tl summary").click()
-            old.wait_for_function("key=>state.archiveByKey.get(key)._full", arg=key)
+            key = open_archived_offer(old)
             assert old.evaluate("key=>state.archiveByKey.get(key).timeline[0].date", key) in ("2026-01-01", "2026-02-01")
             checks.append("a tab open across artifact publication still fetches its original timeline")
 
@@ -119,7 +116,7 @@ def run(root, executable=None):
             sibling.goto(base + "/region/opolskie/")
             sibling.wait_for_selector(".card")
             assert sibling.evaluate("DATA") == "data/opolskie"
-            sibling.locator('[data-key="history"] [data-val="sold"]').click()
+            show_archive(sibling)
             sibling.wait_for_function("state.archive && state.archive[0]._full")
             checks.append("legacy Pages index and full archive remain usable beside the remote region")
             sibling.goto(base + "/region/opolskie/stats/")

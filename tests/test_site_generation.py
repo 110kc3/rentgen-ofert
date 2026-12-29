@@ -104,10 +104,14 @@ def test_generates_picker_catalog_stable_pages_and_discovery(tmp_path):
     assert "30 761 ofert" in picker
     assert 'href="region/slaskie/"' in picker
     assert 'href="region/malopolskie/"' in picker
-    assert "Harmonogram: 2× dziennie" in picker
-    assert "harmonogram: co 72 godziny" in picker
-    assert "częściowe pokrycie źródeł" in picker
-    assert 'class="region-size"' in picker
+    assert 'data-region="slaskie" data-label="woj. śląskie"' in picker
+    assert picker.index('data-region="slaskie"') < picker.index('data-region="malopolskie"')
+    assert "dane z 26 sierpnia" in picker
+    assert "Województwa bez ofert (14)" in picker
+    assert 'data-region="opolskie"' not in picker
+    assert "armonogram" not in picker
+    assert " MB" not in picker
+    assert 'href="zapisane.html"' in picker
     assert 'current.searchParams.has("f")' in picker
     assert 'legacyDefault ? "slaskie"' in picker
     assert 'href="kw.html"' in picker
@@ -144,6 +148,7 @@ def test_generates_picker_catalog_stable_pages_and_discovery(tmp_path):
     assert "/region/slaskie/" in sitemap
     assert "/sprawdz.html" in sitemap
     assert "/region/malopolskie/stats/" in sitemap
+    assert "zapisane" not in sitemap
     assert "/region/opolskie/" not in sitemap
     llms = (tmp_path / "site/llms.txt").read_text(encoding="utf-8")
     assert "/data/regions.json" in llms
@@ -167,6 +172,27 @@ def test_generates_picker_catalog_stable_pages_and_discovery(tmp_path):
     (tmp_path / "site/data/slaskie/rcnstats.json").unlink()
     with pytest.raises(subprocess.CalledProcessError):
         _run(tmp_path)
+
+@pytest.mark.parametrize("slugs, expected", [
+    ([], "Nie mamy teraz żadnych ofert"),
+    (["slaskie", "malopolskie", "opolskie", "dolnoslaskie"], "Województwa bez ofert (12)"),
+])
+def test_home_text_fits_the_number_of_published_regions(tmp_path, slugs, expected):
+    for relative in (
+        "site/regions.json", "site/index.html",
+        "scripts/templates/listings.html", "scripts/templates/stats.html",
+    ):
+        _copy(tmp_path, relative)
+    for position, slug in enumerate(slugs):
+        _set_enabled(tmp_path, slug, True)
+        _dataset(tmp_path, slug, 21 + position, "2026-08-26T22:11:02+00:00", "partial")
+    _run(tmp_path)
+    picker = (tmp_path / "site/index.html").read_text(encoding="utf-8")
+    assert picker.count('class="region-row"') == len(slugs)
+    assert expected in picker
+    if slugs:
+        assert "21 ofert<" in picker and "22 oferty<" in picker
+
 
 def test_rejects_every_data_directory_outside_the_catalog(tmp_path):
     for relative in (

@@ -4,16 +4,16 @@ Someone who has already found an ad on Otodom, OLX, Gratka, Morizon or
 nieruchomosci-online can see that ad's history without searching the regional grid.
 There are four ways in, and all of them read the same public index:
 
-1. **`sprawdz.html`.** Paste a link. The result opens with one plain sentence
-   (`RentgenLookup.headline`), e.g. "Na rynku od 263 dni · cena obniżona 1 raz,
-   łącznie o 5,7% (39 000 zł) · wystawione ponownie 1 raz." (on the market for 263
-   days, price cut once by 5.7% in total, relisted once). Optionally a hint about
-   room to negotiate follows (`leverage`). Then come the current price, the
-   *first recorded* price with its date, the change since then, the highest recorded
-   price if different, "on the market since", the status and the portals. A note
-   says that prices are recorded from the first observation and earlier changes
-   are unknown. A button opens the full card. Links like `sprawdz.html?u=<ad URL>`
-   can be shared.
+1. **`sprawdz.html`.** Paste a link. The check starts at once when the pasted text is a
+   portal ad. The result shows the price, the facts, **Zapisz** and a button that opens
+   the full card. Then comes one plain sentence (`RentgenLookup.headline`), e.g. "Na rynku
+   od 263 dni · cena obniżona 1 raz, łącznie o 5,7% (39 000 zł) · wystawione ponownie
+   1 raz." Optionally a hint about room to negotiate follows (`leverage`). Then come the
+   status, "on the market since", the *first recorded* price with its date, the change
+   since then, the highest recorded price if different, and the portals. A note says
+   that prices are recorded from the first observation and earlier changes are unknown.
+   Links like `sprawdz.html?u=<ad URL>` can be shared. The home page field accepts the
+   same links and opens this address.
 2. **Android share target.** `manifest.webmanifest` declares a GET `share_target`
    at `sprawdz.html` (`title`, `text`, `url`). After "Add to home screen" or
    "Install app" in Chrome, **Share → Rentgen** from a portal app or browser opens the
@@ -26,14 +26,62 @@ There are four ways in, and all of them read the same public index:
    a small panel with the same headline. On an untracked ad, only a grey "–" badge
    on the toolbar icon, with no panel.
 
+## Deed range on the link check
+
+For a flat with a known area and town, the page reads `rcnstats.json` of the region
+through `RentgenStorage.resolve`. It shows the 25th to 75th percentile of deed prices
+for the town and size band, the number of deeds and the last deed date. The lookup
+does not know the market of an ad, so the range is labelled "rynek wtórny". Fewer than
+30 deeds and a delayed register each add a caveat. Houses get "Dla domów nie mamy
+wiarygodnych cen z aktów."
+
+## Saved offers and searches
+
+`site/saved.js` (`RentgenSaved`) keeps the buyer's list in `localStorage` only:
+
+- `rentgen.saved.v1`: `{v:1, items:[{id,url,region,type,title,town,area,rooms,price,image,savedAt,note,status,seen}]}`.
+  `id` is the portal key, or `url:<address>` when the link has no key. `status` is
+  `todo`, `viewed` or `rejected`. `seen` is `null` or `{p,gone,sold,rl}`, plus
+  `missing:true` after the user acknowledges a missing ad.
+- `rentgen.searches.v1`: `{v:1, items:[{id,region,label,snapshot,keys,at}]}`. A new search
+  holds at most 3,000 key hashes. An acknowledged search may grow to 6,000, because
+  dropping current keys would show the same offers as new every day.
+
+Every entry is rebuilt field by field on read, write and import. Unknown fields and
+addresses other than `http(s)` are dropped, so land-register data cannot get in through
+a listing. Every write returns `false` when storage is full or blocked.
+
+`refresh` runs `RentgenLookup.find` for each item and downloads the manifest and each
+shard once. It takes the match whose `c` equals the saved address. Without one it takes a
+current match of the same type with the area within 1 m², and then an archived match.
+It compares the match with `seen`, or with the saved price when `seen` is `null`. It
+never writes. Only `acknowledge` moves `seen`, so a change stays visible until the user
+marks it. An offer saved from a region page has `seen: null`: the page does not know the
+relisting count that the lookup uses.
+
+Result states without a change to acknowledge:
+
+- `untracked`: the link has no portal key.
+- `unavailable`: the lookup no longer lists the region of the saved offer. This is not
+  reported as a missing ad.
+- `failed`: this shard did not load. If nothing loads, `refresh` rejects.
+
+An ad that is not in the data yet can be saved from the link check. The list reports it
+when the ad appears. It also reports an acknowledged missing ad that returns. When the
+card address has no portal key, the link check saves the pasted link, because only a link
+with a key can be followed.
+
+A note that cannot be stored stays in its field and is tried again on the next change.
+
+`zapisane.html` shows the list, notes, comparison and backup. `index.html` shows up to
+three changes. The browser never sends the list anywhere.
+
 ## Deep links into a region
 
-`region/<slug>/?o=<card URL>` shows only that current card, with its offers and
-history expanded. `region/<slug>/?a=<detail_key>` does the same for an archived
-history. A banner offers **Pokaż wszystkie oferty** (show all listings), which
-drops the parameter. Any filter change also leaves the single-card view. If a
-link outlives its card, the page says the listing is no longer in the current
-data and points back to the lookup.
+`region/<slug>/?o=<card URL>` opens the offer view of that current card over the list.
+`region/<slug>/?a=<detail_key>` does the same for an archived history. Closing the view
+returns to the list. If a link outlives its card, the page says that the listing is no
+longer in the current data.
 
 ## Ad identity
 
@@ -111,6 +159,9 @@ shard. The ad URL itself is never sent anywhere. GitHub Pages sees an ordinary
 request for one of the shard files.
 
 ## Verification
+
+`tests/test_saved.py` runs `tests/saved.cjs`: change rules, match choice, acknowledgement,
+full, blocked and corrupt storage, searches, export and import.
 
 `tests/test_lookup.py` covers the key vectors in Python and Node, the builder (all
 URL sources, the archive, summaries, atomic replacement, unpublished regions),

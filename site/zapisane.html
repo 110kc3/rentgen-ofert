@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Zapisane oferty — Rentgen ofert</title>
+  <meta name="description" content="Twoje zapisane mieszkania i domy: co się zmieniło, notatki i porównanie.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://110kc3.github.io/rentgen-ofert/zapisane.html">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#E6EDEF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B151B" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Zapisane oferty — Rentgen ofert">
+  <meta property="og:description" content="Twoje zapisane mieszkania i domy: co się zmieniło, notatki i porównanie.">
+  <meta property="og:url" content="https://110kc3.github.io/rentgen-ofert/zapisane.html">
+  <meta property="og:site_name" content="Rentgen ofert">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:image" content="https://110kc3.github.io/rentgen-ofert/og.png">
+  <link rel="stylesheet" href="styles.css?v=100">
+  <link rel="stylesheet" href="pages.css?v=100">
+</head>
+<body>
+  <a class="skip-link" href="zapisane.html#content">Przejdź do treści</a>
+  <header class="topbar">
+    <a class="brand" href="./">Rentgen ofert</a>
+    <nav class="tabs" aria-label="Główna"><a href="./">Szukaj</a><a href="zapisane.html" aria-current="page">Zapisane <span data-saved-count hidden></span></a><a href="sprawdz.html">Sprawdź link</a></nav>
+  </header>
+
+  <main class="page saved-page" id="content" tabindex="-1">
+    <div class="page-head">
+      <h1>Zapisane</h1>
+      <button type="button" class="button" id="acknowledge-all" hidden>Oznacz wszystkie jako przejrzane</button>
+    </div>
+    <p class="saved-summary" id="saved-summary" role="status"></p>
+    <div id="saved-message" role="status"></div>
+    <section id="compare" class="compare" aria-labelledby="compare-title" hidden></section>
+    <section id="sync-invitation" class="sync-invitation" aria-labelledby="sync-invitation-title" hidden></section>
+    <div id="saved-list"></div>
+    <section class="saved-searches" id="saved-searches" aria-labelledby="searches-title" hidden></section>
+    <section class="sync" aria-labelledby="sync-title">
+      <h2 id="sync-title">Ta sama lista na telefonie i komputerze</h2>
+      <div id="sync-panel"></div>
+      <p id="sync-status" role="status"></p>
+    </section>
+    <section class="backup" aria-labelledby="backup-title">
+      <h2 id="backup-title">Kopia listy</h2>
+      <p id="backup-note">Lista jest tylko w tej przeglądarce. Wyczyszczenie danych przeglądarki ją usunie.</p>
+      <div class="actions">
+        <button type="button" class="button" id="export-list">Pobierz kopię</button>
+        <button type="button" class="button" id="import-list">Wczytaj kopię</button>
+        <input type="file" id="import-file" accept=".json,application/json" aria-label="Plik z kopią listy" hidden>
+      </div>
+      <p id="backup-status" role="status"></p>
+    </section>
+    <noscript><p class="empty">Lista zapisanych ofert wymaga JavaScriptu.</p></noscript>
+  </main>
+  <div class="compare-bar" id="compare-bar" hidden></div>
+
+  <footer class="footer"><div class="footer-inner">
+    <div class="footer-links">
+      <a href="./">Szukaj ofert</a>
+      <a href="kw.html">Lista ksiąg wieczystych</a>
+    </div>
+    <p>Oferty pochodzą z portali Otodom, OLX, Gratka, Morizon i Nieruchomości-online. Przed decyzją sprawdź ofertę u źródła.</p>
+  </div></footer>
+
+  <script src="lookup.js?v=2"></script>
+  <script src="saved.js?v=100"></script>
+  <script src="sync.js?v=100"></script>
+  <script src="sync-start.js?v=100"></script>
+  <script src="zapisane.js?v=100"></script>
+  <script src="zapisane-sync.js?v=100"></script>
+</body>
+</html>

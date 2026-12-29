@@ -2,26 +2,32 @@
 <html lang="pl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Twoja lista KW — Rentgen ofert</title>
   <meta name="description" content="Przeglądaj własne zestawienie numerów ksiąg wieczystych, adresów i źródeł. Plik pozostaje w przeglądarce.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="kw.css?v=1">
+  <meta name="theme-color" content="#E6EDEF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B151B" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="styles.css?v=100">
+  <link rel="stylesheet" href="kw.css?v=100">
   <script src="kw.js?v=2" defer></script>
 </head>
 <body>
-  <main>
-    <nav aria-label="Nawigacja"><a href="./">← Rentgen ofert</a><a href="https://ekw.ms.gov.pl/eukw_ogol/menu.do" target="_blank" rel="noopener noreferrer">Otwórz EKW ↗</a></nav>
-    <header><p class="eyebrow">RENTGEN OFERT / KSIĘGI WIECZYSTE</p><h1>Twoja lista KW</h1>
-      <p class="lead">Adresy, numery ksiąg i ogłoszenia źródłowe w jednym miejscu.</p>
-      <p>Wczytaj własny plik <strong>records.json</strong> wyeksportowany ze sprawdz-kw. Dane pozostają w pamięci tej karty — odświeżenie strony je usuwa.</p>
-    </header>
+  <header class="topbar">
+    <a class="brand" href="./">Rentgen ofert</a>
+    <nav class="tabs" aria-label="Główna"><a href="./">Szukaj</a><a href="zapisane.html">Zapisane <span data-saved-count hidden></span></a><a href="sprawdz.html">Sprawdź link</a></nav>
+  </header>
+  <main class="page kw-page">
+    <h1>Twoja lista ksiąg wieczystych (KW)</h1>
+    <p class="lead">Adresy, numery ksiąg i ogłoszenia źródłowe w jednym miejscu.</p>
+    <p>Wczytaj własny plik <strong>records.json</strong> z programu sprawdz-kw. Dane są tylko w pamięci tej karty. Odświeżenie strony je usuwa.
+      <a href="https://ekw.ms.gov.pl/eukw_ogol/menu.do" target="_blank" rel="noopener noreferrer">Oficjalna przeglądarka ksiąg (EKW)</a></p>
     <section class="import-panel" aria-label="Wczytaj zestawienie">
-      <label for="file">Wybierz plik z rekordami KW <span>JSON · do 4 MiB · do 1000 obserwacji</span></label>
+      <label for="file">Wybierz plik z rekordami KW <span>JSON, do 4 MiB i 1000 obserwacji</span></label>
       <input id="file" type="file" accept=".json,application/json">
-      <button id="clear" type="button" disabled>Wyczyść dane</button>
+      <button id="clear" class="button" type="button" disabled>Wyczyść dane</button>
       <p id="message" role="status" aria-live="polite">Plik nie jest wysyłany na serwer ani zapisywany w przeglądarce.</p>
     </section>
     <aside class="notice"><strong>Numery ze źródeł wymagają sprawdzenia.</strong> Lista nie potwierdza aktualnej treści ksiąg ani prawa własności.
@@ -29,8 +35,8 @@
     <section id="browser" hidden aria-label="Rekordy KW">
       <div class="filters">
         <label>Ulica, miasto lub KW<input id="query" type="search" placeholder="np. nazwa ulicy" autocomplete="off"></label>
-        <label>Nr budynku<input id="number" type="text" placeholder="Dokładny numer" autocomplete="off"></label>
-        <label>Nr lokalu<input id="unit" type="text" placeholder="Dokładny numer" autocomplete="off"></label>
+        <label>Nr budynku<input id="number" type="text" placeholder="np. 16A" autocomplete="off"></label>
+        <label>Nr lokalu<input id="unit" type="text" placeholder="np. 5" autocomplete="off"></label>
         <label>Rodzaj<select id="kind"><option value="">Wszystkie</option><option value="unit">Księgi lokali</option><option value="land">Księgi gruntów</option></select></label>
       </div>
       <p id="count" role="status" aria-live="polite"></p>

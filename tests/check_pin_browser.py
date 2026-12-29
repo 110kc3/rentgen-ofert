@@ -109,21 +109,27 @@ def run(root, executable=None):
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(base + "/region/slaskie/")
             page.wait_for_selector(".card")
+            page.locator(".card .card-link").first.click()
+            page.wait_for_selector("#offer .pin-check", state="attached")
+            assert page.locator(".pin-copy").count() == 0
+            checks.append("an ordinary visitor never sees the terminal command")
+            page.goto(base + "/region/slaskie/?owner=1")
+            page.wait_for_selector(".card")
             page.evaluate('''window.auditOpened = 0; window.auditCopied = [];
                 window.open = () => window.auditOpened++;
                 Object.defineProperty(navigator, 'clipboard', {configurable:true,
                     value:{writeText:async text=>window.auditCopied.push(text)}});''')
 
             def controls():
-                card = page.locator(".card").first
-                summary = card.locator("details.pinbox summary")
-                if not card.locator("details.pinbox").evaluate("e=>e.open"):
-                    summary.click()
-                return card
+                page.locator(".card .card-link").first.click()
+                offer = page.locator("#offer .offer")
+                offer.wait_for()
+                offer.locator("details.pinbox summary").click()
+                return offer
 
             card = controls()
             card.locator(".pin-check").click()
-            assert "podaj ulicę" in card.locator(".pin-results").inner_text()
+            assert "Podaj ulicę" in card.locator(".pin-results").inner_text()
             assert not provider_requests
             checks.append("real check click validates missing fields without a provider request")
 
@@ -131,15 +137,15 @@ def run(root, executable=None):
             card.locator(".pin-nr").fill("21")
             mode["delay"] = True
             card.locator(".pin-check").click()
-            page.wait_for_function('document.querySelector(".card .pin-check").disabled')
+            page.wait_for_function('document.querySelector("#offer .pin-check").disabled')
             assert card.locator(".pin-results").is_visible()
             assert len(pending) == 1
             checks.append("lookup click reaches delegated handler and disables the button while pending")
             pending.pop().fulfill(json=GEO)
             mode["delay"] = False
-            page.wait_for_function('!document.querySelector(".card .pin-check").disabled')
+            page.wait_for_function('!document.querySelector("#offer .pin-check").disabled')
             result = card.locator(".pin-results").inner_text()
-            assert "2026-01-02" in result and "250" in result and "999" not in result, result
+            assert "2 stycznia 2026" in result and "250" in result and "999" not in result, result
             assert "246601_1.0001.1" in result and card.locator(".pin-links a").count() == 2
             assert len(provider_requests) == 4
             assert page.evaluate("window.auditOpened") == 0
@@ -167,29 +173,30 @@ def run(root, executable=None):
             assert dialogs == ["Skopiuj komendę:"]
             checks.append("clipboard refusal opens the manual copy prompt")
 
-            page.evaluate("resetAll()")
+            page.keyboard.press("Escape")
+            page.wait_for_function('!document.querySelector("#offer").open')
             card = controls()
             card.locator(".pin-ul").fill("Audit Street")
             card.locator(".pin-nr").fill("21")
             for outcome in ["http", "exception", "xml", "partial"]:
                 mode["value"] = outcome
                 card.locator(".pin-check").click()
-                page.wait_for_function('!document.querySelector(".card .pin-check").disabled')
+                page.wait_for_function('!document.querySelector("#offer .pin-check").disabled')
                 result = card.locator(".pin-results").inner_text()
-                assert "Nie udało się odczytać" in result and "brak aktów" not in result, result
+                assert "Nie udało się odczytać" in result and "Brak aktów" not in result, result
                 checks.append(f"{outcome} response shows failure, restores the button and makes no no-deeds claim")
 
             mode["value"] = "empty"
             card.locator(".pin-check").click()
-            page.wait_for_function('!document.querySelector(".card .pin-check").disabled')
-            assert "brak aktów" in card.locator(".pin-results").inner_text()
+            page.wait_for_function('!document.querySelector("#offer .pin-check").disabled')
+            assert "Brak aktów" in card.locator(".pin-results").inner_text()
             checks.append("a valid empty response is distinct from unavailable or incomplete evidence")
 
             mode["delay"] = True
             page.evaluate('''() => {window.auditTimeouts=[]; const originalTimeout=AbortSignal.timeout.bind(AbortSignal);
                 AbortSignal.timeout=ms=>{window.auditTimeouts.push(ms);return originalTimeout(20)};}''')
             card.locator(".pin-check").click()
-            page.wait_for_function('!document.querySelector(".card .pin-check").disabled')
+            page.wait_for_function('!document.querySelector("#offer .pin-check").disabled')
             assert "Nie udało się odczytać" in card.locator(".pin-results").inner_text()
             assert page.evaluate("window.auditTimeouts") == [15000]
             checks.append("a timed-out provider request restores controls and shows failure")

@@ -48,6 +48,19 @@ def _rebuild(path, dates):
                              {"kind": "delisted", "date": "2026-08-01"}]} for date in dates]
     payload.build(rows, path, archive=archive, shards=4, log=lambda *args: None)
 
+def show_archive(page):
+    page.locator("#filters-open").click()
+    page.locator('[data-key="history"] [data-val="sold"]').click()
+    page.keyboard.press("Escape")
+
+def open_archived_offer(page):
+    card = page.locator(".card[data-detail]").first
+    key = card.get_attribute("data-detail")
+    card.click()
+    page.locator("#offer .offer details.tl").wait_for(state="attached")
+    page.wait_for_function("key=>state.archiveByKey.get(key)._full", arg=key)
+    return key
+
 def run(root, executable=None):
     site = root / "site"
     shutil.copytree(ROOT / "site", site, ignore=shutil.ignore_patterns("data", "region"))
@@ -117,12 +130,9 @@ def run(root, executable=None):
             checks.append("interrupted upload leaves new visitors on the complete previous version")
             probe.close()
             second = storage.publish(current, store, "slaskie")
-            old_tab.locator('[data-key="history"] [data-val="sold"]').click()
+            show_archive(old_tab)
             old_tab.wait_for_function("state.archive && state.archive.length===2")
-            card = old_tab.locator(".card[data-detail]").first
-            key = card.get_attribute("data-detail")
-            card.locator("details.tl summary").click()
-            old_tab.wait_for_function("key=>state.archiveByKey.get(key)._full", arg=key)
+            key = open_archived_offer(old_tab)
             assert old_tab.evaluate("key=>state.archiveByKey.get(key).timeline[0].date", key) in ("2026-01-01", "2026-02-01")
             checks.append("open tab fetches its original archive key/timeline after pointer changes")
 
@@ -139,12 +149,9 @@ def run(root, executable=None):
             checks.append("statistics resolve and pin the same storage protocol")
 
             storage.activate(store, "slaskie", first["version"])
-            new_tab.locator('[data-key="history"] [data-val="sold"]').click()
+            show_archive(new_tab)
             new_tab.wait_for_function("state.archive && state.archive.length===2")
-            card = new_tab.locator(".card[data-detail]").first
-            key = card.get_attribute("data-detail")
-            card.locator("details.tl summary").click()
-            new_tab.wait_for_function("key=>state.archiveByKey.get(key)._full", arg=key)
+            key = open_archived_offer(new_tab)
             assert new_tab.evaluate("key=>state.archiveByKey.get(key).timeline[0].date", key) in ("2026-03-01", "2026-04-01")
             checks.append("rollback retains the newer version for tabs already using it")
             new_tab.reload()
@@ -156,7 +163,7 @@ def run(root, executable=None):
             legacy_tab.goto(base + "/region/opolskie/")
             legacy_tab.wait_for_selector(".card")
             assert legacy_tab.evaluate("DATA") == "data/opolskie"
-            legacy_tab.locator('[data-key="history"] [data-val="sold"]').click()
+            show_archive(legacy_tab)
             legacy_tab.wait_for_function("state.archive && state.archive[0]._full")
             checks.append("legacy Pages index/full archive works beside external versioned storage")
             legacy_tab.goto(base + "/region/opolskie/stats/")
